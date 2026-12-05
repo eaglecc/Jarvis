@@ -163,6 +163,36 @@ func TestRepositoryClearConversation(t *testing.T) {
 	}
 }
 
+func TestRepositoryPersistsPetWindowPosition(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "jarvis.db")
+	first := openTestRepository(t, path)
+
+	position := domain.WindowPosition{
+		ScreenID: "display-1",
+		X:        120,
+		Y:        340,
+	}
+	if err := first.SaveWindowPosition(context.Background(), position); err != nil {
+		t.Fatalf("SaveWindowPosition() error = %v", err)
+	}
+	if err := first.Close(); err != nil {
+		t.Fatalf("Close() error = %v", err)
+	}
+
+	second, err := Open(path)
+	if err != nil {
+		t.Fatalf("reopen error = %v", err)
+	}
+	t.Cleanup(func() { _ = second.Close() })
+	loaded, found, err := second.LoadWindowPosition(context.Background())
+	if err != nil {
+		t.Fatalf("LoadWindowPosition() error = %v", err)
+	}
+	if !found || loaded != position {
+		t.Fatalf("loaded position = %+v found=%v", loaded, found)
+	}
+}
+
 func openTestRepository(t *testing.T, path string) *Repository {
 	t.Helper()
 	repository, err := Open(path)

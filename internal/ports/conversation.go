@@ -31,3 +31,8 @@ type ConversationRepository interface {
 	ClearConversation(ctx context.Context, conversationID string) error
 	Close() error
 }
+
+type WindowStateStore interface {
+	LoadWindowPosition(ctx context.Context) (domain.WindowPosition, bool, error)
+	SaveWindowPosition(ctx context.Context, position domain.WindowPosition) error
+}

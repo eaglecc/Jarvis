@@ -15,12 +15,22 @@ import (
 	transportwails "jarvis/internal/transport/wails"
 )
 
-func Run(assets fs.FS) error {
+func Run(assets fs.FS, appIcon []byte) error {
+	var windowManager *platformwindows.Manager
 	app := application.New(application.Options{
 		Name:        "Jarvis",
 		Description: "Windows desktop AI companion",
+		Icon:        appIcon,
 		Assets: application.AssetOptions{
 			Handler: application.AssetFileServerFS(assets),
+		},
+		SingleInstance: &application.SingleInstanceOptions{
+			UniqueID: "com.jarvis.desktop",
+			OnSecondInstanceLaunch: func(application.SecondInstanceData) {
+				if windowManager != nil {
+					_ = windowManager.ShowChat()
+				}
+			},
 		},
 	})
 
@@ -49,11 +59,13 @@ func Run(assets fs.FS) error {
 		conversationRepository,
 		events,
 	)
-	windowManager := platformwindows.NewManager(app)
+	windowManager = platformwindows.NewManager(app, conversationRepository)
 	if err := windowManager.CreateInitialWindows(); err != nil {
 		_ = conversationRepository.Close()
 		return err
 	}
+	_ = windowManager.CreateSystemTray(appIcon)
+	app.OnShutdown(windowManager.FlushPetPosition)
 	windowService := internalapp.NewWindowService(windowManager)
 
 	app.RegisterService(application.NewService(transportwails.NewChatFacade(chatService)))

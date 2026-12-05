@@ -1,27 +1,46 @@
 package windows
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"os"
+	"sync"
+	"time"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/events"
+
+	"jarvis/internal/domain"
+	"jarvis/internal/ports"
 )
 
 const (
 	petWindowName      = "pet"
 	chatWindowName     = "chat"
 	settingsWindowName = "settings"
+
+	petPositionSaveDelay = 350 * time.Millisecond
 )
 
 type Manager struct {
-	app *application.App
-	pet *application.WebviewWindow
+	app        *application.App
+	stateStore ports.WindowStateStore
+	pet        *application.WebviewWindow
+
+	mu               sync.Mutex
+	positionTimer    *time.Timer
+	userPetVisible   bool
+	fullscreenHidden bool
+	fullscreenOnce   sync.Once
 }
 
-func NewManager(app *application.App) *Manager {
-	return &Manager{app: app}
+func NewManager(app *application.App, stateStore ports.WindowStateStore) *Manager {
+	return &Manager{
+		app:            app,
+		stateStore:     stateStore,
+		userPetVisible: true,
+	}
 }
 
 func (m *Manager) CreateInitialWindows() error {
@@ -54,6 +73,47 @@ func (m *Manager) ShowSettings() error {
 		return nil
 	}
 	return m.createSettingsWindow(false)
+}
+
+func (m *Manager) ShowPet() error {
+	window, err := m.PetWindow()
+	if err != nil {
+		return err
+	}
+	m.mu.Lock()
+	m.userPetVisible = true
+	shouldShow := !m.fullscreenHidden
+	m.mu.Unlock()
+	if shouldShow {
+		window.Show()
+		window.Focus()
+	}
+	return nil
+}
+
+func (m *Manager) TogglePet() error {
+	window, err := m.PetWindow()
+	if err != nil {
+		return err
+	}
+	if window.IsVisible() {
+		m.mu.Lock()
+		m.userPetVisible = false
+		m.mu.Unlock()
+		window.Hide()
+		return nil
+	}
+	return m.ShowPet()
+}
+
+func (m *Manager) FlushPetPosition() {
+	m.mu.Lock()
+	if m.positionTimer != nil {
+		m.positionTimer.Stop()
+		m.positionTimer = nil
+	}
+	m.mu.Unlock()
+	m.savePetPosition()
 }
 
 func (m *Manager) createPetWindow() error {
@@ -92,13 +152,46 @@ func (m *Manager) createPetWindow() error {
 	})
 
 	window.OnWindowEvent(events.Common.WindowRuntimeReady, func(*application.WindowEvent) {
-		m.placePetBottomRight(window)
+		m.restorePetPosition(window)
 		if err := installPetHitTest(window); err != nil {
 			fmt.Printf("install pet hit test: %v\n", err)
 		}
+		m.fullscreenOnce.Do(func() {
+			startFullscreenWatcher(func(hidden bool) {
+				m.setFullscreenHidden(hidden)
+			})
+		})
+	})
+	window.OnWindowEvent(events.Common.WindowDidMove, func(*application.WindowEvent) {
+		m.schedulePetPositionSave()
 	})
 	m.pet = window
 	return nil
+}
+
+func (m *Manager) restorePetPosition(window *application.WebviewWindow) {
+	if m.stateStore != nil {
+		ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+		position, ok, err := m.stateStore.LoadWindowPosition(ctx)
+		cancel()
+		if err == nil && ok {
+			screen := m.app.Screen.GetByID(position.ScreenID)
+			if screen == nil {
+				screen = m.app.Screen.ScreenNearestDipPoint(application.Point{
+					X: position.X,
+					Y: position.Y,
+				})
+			}
+			if screen != nil {
+				window.SetPosition(
+					clamp(position.X, screen.WorkArea.X, screen.WorkArea.X+screen.WorkArea.Width-280),
+					clamp(position.Y, screen.WorkArea.Y, screen.WorkArea.Y+screen.WorkArea.Height-320),
+				)
+				return
+			}
+		}
+	}
+	m.placePetBottomRight(window)
 }
 
 func (m *Manager) placePetBottomRight(window *application.WebviewWindow) {
@@ -113,6 +206,56 @@ func (m *Manager) placePetBottomRight(window *application.WebviewWindow) {
 	x := screen.WorkArea.X + screen.WorkArea.Width - width - margin
 	y := screen.WorkArea.Y + screen.WorkArea.Height - height - margin
 	window.SetPosition(x, y)
+}
+
+func (m *Manager) schedulePetPositionSave() {
+	m.mu.Lock()
+	if m.positionTimer != nil {
+		m.positionTimer.Stop()
+	}
+	m.positionTimer = time.AfterFunc(petPositionSaveDelay, m.savePetPosition)
+	m.mu.Unlock()
+}
+
+func (m *Manager) savePetPosition() {
+	if m.pet == nil || m.stateStore == nil {
+		return
+	}
+	screen, err := m.pet.GetScreen()
+	if err != nil || screen == nil {
+		return
+	}
+	x, y := m.pet.Position()
+	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+	defer cancel()
+	if err := m.stateStore.SaveWindowPosition(ctx, domain.WindowPosition{
+		ScreenID: screen.ID,
+		X:        x,
+		Y:        y,
+	}); err != nil {
+		fmt.Printf("save pet window position: %v\n", err)
+	}
+}
+
+func (m *Manager) setFullscreenHidden(hidden bool) {
+	window, err := m.PetWindow()
+	if err != nil {
+		return
+	}
+	m.mu.Lock()
+	if m.fullscreenHidden == hidden {
+		m.mu.Unlock()
+		return
+	}
+	m.fullscreenHidden = hidden
+	userVisible := m.userPetVisible
+	m.mu.Unlock()
+
+	if hidden {
+		window.Hide()
+	} else if userVisible {
+		window.Show()
+	}
 }
 
 func (m *Manager) createChatWindow(hidden bool) error {
@@ -170,4 +313,14 @@ func (m *Manager) PetWindow() (*application.WebviewWindow, error) {
 		return nil, errPetWindowUnavailable
 	}
 	return m.pet, nil
+}
+
+func clamp(value, minimum, maximum int) int {
+	if value < minimum {
+		return minimum
+	}
+	if value > maximum {
+		return maximum
+	}
+	return value
 }

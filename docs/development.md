@@ -110,5 +110,8 @@ $env:JARVIS_DATA_DIR = "$PWD\.artifacts\test-data"
 
 - 已接入 OpenAI 兼容 Provider 和 Windows Credential Manager。
 - 已接入 SQLite 会话历史。
+- 已接入托盘、单实例、开机启动、位置恢复和全屏避让。
+- Windows 10 与多显示器 DPI 仍需实机验证。
+- 全屏检测逻辑已有测试，但尚未覆盖真实游戏和视频端到端场景。
 - 尚未增加托盘、开机启动、单实例和全屏检测。
 - Windows 10 透明窗口尚未实机验证。

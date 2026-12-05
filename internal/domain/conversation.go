@@ -33,6 +33,12 @@ type Conversation struct {
 	UpdatedAt string
 }
 
+type WindowPosition struct {
+	ScreenID string `json:"screenId"`
+	X        int    `json:"x"`
+	Y        int    `json:"y"`
+}
+
 type Message struct {
 	ID                string
 	ConversationID    string

@@ -27,3 +27,34 @@ func TestPointIsInsidePet(t *testing.T) {
 		})
 	}
 }
+
+func TestFullScreenNotificationStates(t *testing.T) {
+	tests := []struct {
+		state uint32
+		want  bool
+	}{
+		{state: qunsBusy, want: true},
+		{state: qunsRunningD3DFullScreen, want: true},
+		{state: qunsPresentationMode, want: true},
+		{state: 5, want: false},
+		{state: 7, want: false},
+	}
+
+	for _, test := range tests {
+		if got := shouldHideForNotificationState(test.state); got != test.want {
+			t.Fatalf("shouldHideForNotificationState(%d) = %v, want %v", test.state, got, test.want)
+		}
+	}
+}
+
+func TestClampWindowPosition(t *testing.T) {
+	if got := clamp(10, 20, 100); got != 20 {
+		t.Fatalf("clamp low = %d", got)
+	}
+	if got := clamp(110, 20, 100); got != 100 {
+		t.Fatalf("clamp high = %d", got)
+	}
+	if got := clamp(60, 20, 100); got != 60 {
+		t.Fatalf("clamp middle = %d", got)
+	}
+}

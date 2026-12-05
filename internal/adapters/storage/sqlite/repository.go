@@ -4,6 +4,8 @@ import (
 	"context"
 	"database/sql"
 	"embed"
+	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -316,6 +318,56 @@ func (r *Repository) ClearConversation(ctx context.Context, conversationID strin
 
 func (r *Repository) Close() error {
 	return r.db.Close()
+}
+
+func (r *Repository) LoadWindowPosition(
+	ctx context.Context,
+) (domain.WindowPosition, bool, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	var value string
+	err := r.db.QueryRowContext(
+		ctx,
+		`SELECT value_json FROM app_settings WHERE key = 'window.pet-position'`,
+	).Scan(&value)
+	if errors.Is(err, sql.ErrNoRows) {
+		return domain.WindowPosition{}, false, nil
+	}
+	if err != nil {
+		return domain.WindowPosition{}, false, fmt.Errorf("load window position: %w", err)
+	}
+	var position domain.WindowPosition
+	if err := json.Unmarshal([]byte(value), &position); err != nil {
+		return domain.WindowPosition{}, false, fmt.Errorf("decode window position: %w", err)
+	}
+	return position, true, nil
+}
+
+func (r *Repository) SaveWindowPosition(
+	ctx context.Context,
+	position domain.WindowPosition,
+) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	value, err := json.Marshal(position)
+	if err != nil {
+		return fmt.Errorf("encode window position: %w", err)
+	}
+	if _, err := r.db.ExecContext(
+		ctx,
+		`INSERT INTO app_settings (key, value_json, updated_at)
+		 VALUES ('window.pet-position', ?, ?)
+		 ON CONFLICT(key) DO UPDATE SET
+			value_json = excluded.value_json,
+			updated_at = excluded.updated_at`,
+		string(value),
+		nowString(),
+	); err != nil {
+		return fmt.Errorf("save window position: %w", err)
+	}
+	return nil
 }
 
 func (r *Repository) migrate(ctx context.Context) error {
