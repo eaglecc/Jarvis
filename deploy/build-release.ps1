@@ -72,7 +72,7 @@ Jarvis $Version - Windows x64 portable preview
 2. Run Jarvis.exe.
 3. Click the desktop pet to open chat.
 
-This preview still uses the local demo chat provider and is not code-signed.
+This preview uses a user-configured OpenAI-compatible provider and is not code-signed.
 Windows 10 transparency support has not yet been validated.
 "@
 

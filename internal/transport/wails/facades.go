@@ -1,6 +1,11 @@
 package wails
 
-import "jarvis/internal/application"
+import (
+	"context"
+
+	"jarvis/internal/application"
+	"jarvis/internal/domain"
+)
 
 type ChatFacade struct {
 	service *application.ChatService
@@ -34,4 +39,60 @@ func (f *WindowFacade) OpenChat() error {
 
 func (f *WindowFacade) OpenSettings() error {
 	return f.service.ShowSettings()
+}
+
+type SettingsView struct {
+	BaseURL    string `json:"baseUrl"`
+	Model      string `json:"model"`
+	HasAPIKey  bool   `json:"hasApiKey"`
+	Configured bool   `json:"configured"`
+}
+
+type SaveProviderInput struct {
+	BaseURL     string `json:"baseUrl"`
+	Model       string `json:"model"`
+	APIKey      string `json:"apiKey"`
+	ClearAPIKey bool   `json:"clearApiKey"`
+}
+
+type SettingsFacade struct {
+	service *application.SettingsService
+}
+
+func NewSettingsFacade(service *application.SettingsService) *SettingsFacade {
+	return &SettingsFacade{service: service}
+}
+
+func (f *SettingsFacade) Get() (SettingsView, error) {
+	snapshot, err := f.service.Get(context.Background())
+	if err != nil {
+		return SettingsView{}, err
+	}
+	return toSettingsView(snapshot), nil
+}
+
+func (f *SettingsFacade) SaveProvider(input SaveProviderInput) (SettingsView, error) {
+	snapshot, err := f.service.SaveProvider(context.Background(), domain.SaveProviderInput{
+		BaseURL:     input.BaseURL,
+		Model:       input.Model,
+		APIKey:      input.APIKey,
+		ClearAPIKey: input.ClearAPIKey,
+	})
+	if err != nil {
+		return SettingsView{}, err
+	}
+	return toSettingsView(snapshot), nil
+}
+
+func (f *SettingsFacade) DeleteAPIKey() error {
+	return f.service.DeleteAPIKey(context.Background())
+}
+
+func toSettingsView(snapshot domain.SettingsSnapshot) SettingsView {
+	return SettingsView{
+		BaseURL:    snapshot.Profile.BaseURL,
+		Model:      snapshot.Profile.Model,
+		HasAPIKey:  snapshot.HasAPIKey,
+		Configured: snapshot.Configured,
+	}
 }

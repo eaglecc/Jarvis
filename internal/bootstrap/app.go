@@ -5,7 +5,9 @@ import (
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 
-	"jarvis/internal/adapters/llm/demo"
+	"jarvis/internal/adapters/llm"
+	"jarvis/internal/adapters/secrets"
+	settingsstorage "jarvis/internal/adapters/storage/settings"
 	internalapp "jarvis/internal/application"
 	platformwindows "jarvis/internal/platform/windows"
 	transportwails "jarvis/internal/transport/wails"
@@ -21,7 +23,16 @@ func Run(assets fs.FS) error {
 	})
 
 	events := transportwails.NewEventPublisher(app)
-	chatService := internalapp.NewChatService(&demo.ChatProvider{}, events)
+	settingsRepository, err := settingsstorage.NewDefaultJSONRepository()
+	if err != nil {
+		return err
+	}
+	settingsService := internalapp.NewSettingsService(
+		settingsRepository,
+		secrets.NewWinCredStore(),
+		llm.NewProviderFactory(),
+	)
+	chatService := internalapp.NewChatService(settingsService, events)
 	windowManager := platformwindows.NewManager(app)
 	if err := windowManager.CreateInitialWindows(); err != nil {
 		return err
@@ -30,8 +41,9 @@ func Run(assets fs.FS) error {
 
 	app.RegisterService(application.NewService(transportwails.NewChatFacade(chatService)))
 	app.RegisterService(application.NewService(transportwails.NewWindowFacade(windowService)))
+	app.RegisterService(application.NewService(transportwails.NewSettingsFacade(settingsService)))
 
-	err := app.Run()
+	err = app.Run()
 	chatService.Shutdown()
 	return err
 }

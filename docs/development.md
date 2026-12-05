@@ -26,7 +26,9 @@ internal/
   domain/                    稳定领域类型
   application/               聊天与窗口用例
   ports/                     应用层接口
-  adapters/llm/demo/         当前演示 Provider
+  adapters/llm/openai/       OpenAI 兼容流式 Provider
+  adapters/secrets/          Windows Credential Manager
+  adapters/storage/          Provider 配置持久化
   platform/windows/          Wails 窗口与 Win32 命中测试
   transport/wails/           Go Facade、DTO 和事件
 frontend/
@@ -67,6 +69,14 @@ go vet ./...
 wails3 generate bindings -clean=true -ts -i
 ```
 
+启动本地 OpenAI 兼容测试服务：
+
+```powershell
+go run .\tools\mock-openai -addr 127.0.0.1:18473
+```
+
+在设置中填写 `http://127.0.0.1:18473/v1`，模型名可填任意值，本机地址无需 API Key。
+
 ## 构建注意事项
 
 - `frontend/bindings` 是生成代码，不手工修改。
@@ -93,7 +103,7 @@ $env:JARVIS_SHOW_PET_IN_TASKBAR = "1"
 
 ## 当前限制
 
-- 聊天使用本地 Demo Provider，尚未调用真实模型。
-- 尚未接入 SQLite 和 Credential Manager。
+- 已接入 OpenAI 兼容 Provider 和 Windows Credential Manager。
+- 尚未接入 SQLite 会话历史。
 - 尚未增加托盘、开机启动、单实例和全屏检测。
 - Windows 10 透明窗口尚未实机验证。

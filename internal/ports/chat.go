@@ -14,6 +14,14 @@ type ChatProvider interface {
 	) error
 }
 
+type ChatProviderFactory interface {
+	New(profile domain.ProviderProfile, apiKey string) ChatProvider
+}
+
+type ChatProviderResolver interface {
+	ResolveChatProvider(ctx context.Context) (ChatProvider, error)
+}
+
 type EventPublisher interface {
 	PublishChat(event domain.ChatEvent)
 	PublishPetState(state domain.PetState)

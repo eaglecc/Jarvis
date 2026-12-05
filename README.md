@@ -12,9 +12,9 @@ Jarvis 是一个常驻 Windows 桌面的 2D AI 宠物。V1 将通过用户配置
 - 透明宠物窗口、右下角定位、拖动和轮廓点击穿透
 - 宠物、聊天、设置三个独立窗口
 - Go ChatService 流式事件、聊天取消和宠物状态联动
-- 当前聊天使用本地 Demo Provider，尚未接入真实模型
+- 已接入 OpenAI 兼容流式接口和 Windows Credential Manager
 
-Windows 10 透明窗口、多显示器 DPI、托盘、SQLite 和 Credential Manager 尚未完成。
+Windows 10 透明窗口、多显示器 DPI、托盘和 SQLite 尚未完成。
 
 ## 开发
 

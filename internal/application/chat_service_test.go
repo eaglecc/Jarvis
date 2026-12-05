@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"jarvis/internal/domain"
+	"jarvis/internal/ports"
 )
 
 type scriptedProvider struct {
@@ -46,6 +47,18 @@ type recordingPublisher struct {
 	terminalCh chan domain.ChatEvent
 }
 
+type fixedProviderResolver struct {
+	provider *scriptedProvider
+	err      error
+}
+
+func (r *fixedProviderResolver) ResolveChatProvider(context.Context) (ports.ChatProvider, error) {
+	if r.err != nil {
+		return nil, r.err
+	}
+	return r.provider, nil
+}
+
 func newRecordingPublisher() *recordingPublisher {
 	return &recordingPublisher{terminalCh: make(chan domain.ChatEvent, 1)}
 }
@@ -76,7 +89,7 @@ func (p *recordingPublisher) snapshot() ([]domain.ChatEvent, []domain.PetState) 
 func TestChatServiceStreamsAndCompletes(t *testing.T) {
 	publisher := newRecordingPublisher()
 	provider := &scriptedProvider{chunks: []string{"你", "好"}}
-	service := NewChatService(provider, publisher)
+	service := NewChatService(&fixedProviderResolver{provider: provider}, publisher)
 
 	requestID, err := service.StartChat("你好")
 	if err != nil {
@@ -120,7 +133,7 @@ func TestChatServiceCancelsActiveRequest(t *testing.T) {
 		blockAfter: true,
 		emitted:    make(chan struct{}),
 	}
-	service := NewChatService(provider, publisher)
+	service := NewChatService(&fixedProviderResolver{provider: provider}, publisher)
 
 	requestID, err := service.StartChat("慢慢回答")
 	if err != nil {
@@ -154,7 +167,7 @@ func TestChatServiceRejectsEmptyAndBusyMessages(t *testing.T) {
 		blockAfter: true,
 		emitted:    make(chan struct{}),
 	}
-	service := NewChatService(provider, publisher)
+	service := NewChatService(&fixedProviderResolver{provider: provider}, publisher)
 
 	if _, err := service.StartChat("   "); err == nil {
 		t.Fatal("StartChat() accepted an empty message")

@@ -62,9 +62,9 @@
 - [x] 定义 DTO、错误码和事件协议
 - [x] 建立 EventPublisher
 - [x] 建立 ChatService 请求状态机
-- [x] 建立本地 Demo Provider 用于前端联调
-- [ ] 定义 Settings Facade
-- 宠物窗口可接收 thinking/speaking/idle
+- [x] 建立 OpenAI 兼容 Provider
+- [x] 定义 Settings Facade
+- [x] 宠物窗口可接收 thinking/speaking/idle
 
 退出标准：
 
@@ -75,35 +75,35 @@
 
 ## Phase 3：设置与安全存储
 
-- Provider 配置表单
-- URL、模型名和输入长度校验
-- Credential Manager 适配器
-- 保存、更新和删除 API Key
-- 开机启动设置
-- 配置错误和未配置引导
+- [x] Provider 配置表单
+- [x] URL、模型名和输入长度校验
+- [x] Credential Manager 适配器
+- [x] 保存、更新和删除 API Key
+- [ ] 开机启动设置
+- [x] 配置错误和未配置引导
 
 退出标准：
 
-- SQLite、日志、前端 Store 中不存在完整 API Key
-- 未配置 Key 时应用不会崩溃
-- 设置保存后下一次请求使用新配置
+- [x] SQLite、日志、前端 Store 中不存在完整 API Key
+- [x] 未配置 Key 时应用不会崩溃
+- [x] 设置保存后下一次请求使用新配置
 
 ## Phase 4：真实模型聊天
 
-- OpenAI 兼容 Provider
-- SSE 流式解析
-- 连接、首字节和流空闲超时
-- 取消和错误映射
-- Markdown 和代码块渲染
-- 防止原始 HTML 和危险链接
-- 前端 delta 合并
+- [x] OpenAI 兼容 Provider
+- [x] SSE 流式解析
+- [x] 连接、首字节和流空闲超时
+- [x] 取消和错误映射
+- [x] Markdown 和代码块渲染
+- [x] 防止原始 HTML 和危险链接
+- [ ] 前端 delta 合并
 
 退出标准：
 
-- 可以完成、取消和失败一次请求
-- 部分输出后不会自动重试导致重复
-- 宠物状态与请求状态一致
-- 错误信息不含密钥或原始敏感响应
+- [x] 可以完成、取消和失败一次请求
+- [x] 部分输出后不会自动重试导致重复
+- [x] 宠物状态与请求状态一致
+- [x] 错误信息不含密钥或原始敏感响应
 
 ## Phase 5：SQLite 与会话恢复
 

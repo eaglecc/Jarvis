@@ -17,10 +17,21 @@ node_modules
 .artifacts
 coverage
 *.local
+*.pfx
+*.p12
+*.pem
+*.key
+*.cer
+*.db
+*.sqlite
+*.sqlite3
+*.dmp
 
 # Deployment artifacts are generated locally
 deploy/artifacts/*
 !deploy/artifacts/.gitkeep
+build/windows/nsis/*.exe
+build/windows/msix/*.msix
 
 # Logs
 logs

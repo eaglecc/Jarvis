@@ -13,6 +13,7 @@ import {
   initialChatState,
   type ChatMessage,
 } from "./chat-reducer";
+import { MarkdownMessage } from "./MarkdownMessage";
 
 function createMessage(
   role: ChatMessage["role"],
@@ -151,7 +152,7 @@ export function ChatApp() {
             <h1>Jarvis</h1>
             <p>
               <span className="chat-online" />
-              桌面伙伴 · 本地演示模式
+              桌面伙伴 · AI 对话
             </p>
           </div>
         </div>
@@ -183,8 +184,19 @@ export function ChatApp() {
                   <i />
                   <i />
                 </span>
+              ) : message.role === "assistant" ? (
+                <MarkdownMessage content={message.content} />
               ) : (
                 <p>{message.content}</p>
+              )}
+              {message.failed && (
+                <button
+                  className="message__settings-button"
+                  onClick={() => void openAppWindow("settings")}
+                  type="button"
+                >
+                  打开设置
+                </button>
               )}
             </div>
           </article>
@@ -228,9 +240,7 @@ export function ChatApp() {
             </button>
           )}
         </div>
-        <p className="composer-note">
-          当前为本地演示 Provider · Enter 发送，Shift + Enter 换行
-        </p>
+        <p className="composer-note">Enter 发送，Shift + Enter 换行</p>
       </footer>
     </main>
   );

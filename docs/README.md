@@ -9,7 +9,8 @@
 - 技术方案已切换并实现为 Go + Wails 3 + React。
 - Phase 0 主要桌面能力已在当前 Windows 开发机验证。
 - 应用代码已完成 Wails 工程迁移和首个流式聊天纵向切片。
-- 真实模型、SQLite、Credential Manager 和系统托盘尚未实现。
+- 真实模型、Credential Manager 和流式聊天已实现。
+- SQLite、系统托盘和桌宠平台兼容收尾尚未完成。
 
 ## 文档索引
 

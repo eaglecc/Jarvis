@@ -159,6 +159,10 @@ flowchart LR
 - 写入或删除 Credential Manager 密钥
 - 返回脱敏配置
 
+当前实现使用 `%AppData%\Jarvis\settings.json` 保存 Provider 的非敏感配置。API Key
+始终只写入 Credential Manager。SQLite 接入后，Provider 配置和会话数据将迁移到
+统一的数据存储层。
+
 `WindowService` 负责：
 
 - 创建或复用聊天、设置窗口

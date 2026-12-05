@@ -17,19 +17,19 @@ import (
 var ErrChatBusy = errors.New("Jarvis 正在回复上一条消息")
 
 type ChatService struct {
-	provider ports.ChatProvider
-	events   ports.EventPublisher
+	providers ports.ChatProviderResolver
+	events    ports.EventPublisher
 
 	mu      sync.Mutex
 	active  map[string]context.CancelFunc
 	started bool
 }
 
-func NewChatService(provider ports.ChatProvider, events ports.EventPublisher) *ChatService {
+func NewChatService(providers ports.ChatProviderResolver, events ports.EventPublisher) *ChatService {
 	return &ChatService{
-		provider: provider,
-		events:   events,
-		active:   make(map[string]context.CancelFunc),
+		providers: providers,
+		events:    events,
+		active:    make(map[string]context.CancelFunc),
 	}
 }
 
@@ -54,11 +54,16 @@ func (s *ChatService) StartChat(prompt string) (string, error) {
 		return "", fmt.Errorf("创建对话请求失败: %w", err)
 	}
 
+	provider, err := s.providers.ResolveChatProvider(context.Background())
+	if err != nil {
+		return "", err
+	}
+
 	ctx, cancel := context.WithCancel(context.Background())
 	s.active[requestID] = cancel
 	s.started = true
 
-	go s.run(ctx, requestID, prompt)
+	go s.run(ctx, requestID, prompt, provider)
 	return requestID, nil
 }
 
@@ -83,7 +88,12 @@ func (s *ChatService) Shutdown() {
 	}
 }
 
-func (s *ChatService) run(ctx context.Context, requestID, prompt string) {
+func (s *ChatService) run(
+	ctx context.Context,
+	requestID string,
+	prompt string,
+	provider ports.ChatProvider,
+) {
 	s.events.PublishChat(domain.ChatEvent{
 		ProtocolVersion: domain.ChatProtocolVersion,
 		RequestID:       requestID,
@@ -92,7 +102,7 @@ func (s *ChatService) run(ctx context.Context, requestID, prompt string) {
 	s.events.PublishPetState(domain.PetThinking)
 
 	speaking := false
-	err := s.provider.StreamReply(ctx, prompt, func(delta string) error {
+	err := provider.StreamReply(ctx, prompt, func(delta string) error {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
@@ -117,14 +127,15 @@ func (s *ChatService) run(ctx context.Context, requestID, prompt string) {
 			Type:            domain.ChatCancelled,
 		})
 	case err != nil:
+		appErr := domain.AsAppError(err)
 		s.events.PublishChat(domain.ChatEvent{
 			ProtocolVersion: domain.ChatProtocolVersion,
 			RequestID:       requestID,
 			Type:            domain.ChatFailed,
 			Error: &domain.AppError{
-				Code:      "provider_error",
-				Message:   "模型暂时没有返回结果，请稍后再试",
-				Retryable: true,
+				Code:      string(appErr.Code),
+				Message:   appErr.Message,
+				Retryable: appErr.Retryable,
 			},
 		})
 	default:

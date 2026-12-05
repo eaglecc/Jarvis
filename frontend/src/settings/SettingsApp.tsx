@@ -1,6 +1,12 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
+import type { SettingsView } from "../../bindings/jarvis/internal/transport/wails";
 import { JarvisMark } from "../shared/components/JarvisMark";
+import {
+  deleteAPIKey,
+  getSettings,
+  saveProvider,
+} from "../shared/services/settings-service";
 
 type Section = "model" | "companion" | "memory";
 
@@ -66,33 +72,170 @@ export function SettingsApp() {
 }
 
 function ModelSettings() {
+  const [settings, setSettings] = useState<SettingsView | null>(null);
+  const [baseUrl, setBaseUrl] = useState("");
+  const [model, setModel] = useState("");
+  const [apiKey, setAPIKey] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let cancelled = false;
+    void getSettings()
+      .then((loaded) => {
+        if (cancelled) {
+          return;
+        }
+        setSettings(loaded);
+        setBaseUrl(loaded.baseUrl);
+        setModel(loaded.model);
+      })
+      .catch((loadError: unknown) => {
+        if (!cancelled) {
+          setError(errorMessage(loadError));
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSaving(true);
+    setError("");
+    setMessage("");
+    try {
+      const saved = await saveProvider({
+        baseUrl,
+        model,
+        apiKey,
+        clearApiKey: false,
+      });
+      setSettings(saved);
+      setBaseUrl(saved.baseUrl);
+      setModel(saved.model);
+      setAPIKey("");
+      setMessage(
+        saved.configured ? "模型配置已保存" : "配置已保存，但还不能聊天",
+      );
+    } catch (saveError) {
+      setError(errorMessage(saveError));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleDeleteKey() {
+    setSaving(true);
+    setError("");
+    setMessage("");
+    try {
+      await deleteAPIKey();
+      const refreshed = await getSettings();
+      setSettings(refreshed);
+      setMessage("API Key 已从 Windows 凭据管理器删除");
+    } catch (deleteError) {
+      setError(errorMessage(deleteError));
+    } finally {
+      setSaving(false);
+    }
+  }
+
   return (
-    <div className="settings-card">
+    <form
+      className="settings-card"
+      onSubmit={(event) => void handleSubmit(event)}
+    >
       <div className="settings-card__heading">
         <div>
           <h2>OpenAI 兼容接口</h2>
-          <p>后续可接入云端模型、Ollama 或其他兼容服务。</p>
+          <p>支持云端服务和 Ollama 等本机兼容接口。</p>
         </div>
-        <span className="settings-status">下一阶段接入</span>
+        <span
+          className={`settings-status ${settings?.configured ? "is-ready" : ""}`}
+        >
+          {settings?.configured ? "已就绪" : "未完成配置"}
+        </span>
       </div>
 
       <label>
         服务地址
-        <input disabled placeholder="https://your-provider.example/v1" />
+        <input
+          onChange={(event) => setBaseUrl(event.target.value)}
+          placeholder="https://api.example.com/v1"
+          spellCheck={false}
+          value={baseUrl}
+        />
       </label>
       <label>
         模型名称
-        <input disabled placeholder="provider-model-id" />
+        <input
+          onChange={(event) => setModel(event.target.value)}
+          placeholder="provider-model-id"
+          spellCheck={false}
+          value={model}
+        />
       </label>
       <label>
         API Key
-        <input disabled placeholder="将由 Windows 凭据管理器安全保存" />
+        <input
+          autoComplete="off"
+          onChange={(event) => setAPIKey(event.target.value)}
+          placeholder={
+            settings?.hasApiKey
+              ? "已安全保存；留空保持不变"
+              : "云端服务必填，本机服务可留空"
+          }
+          type="password"
+          value={apiKey}
+        />
       </label>
 
-      <div className="settings-notice">
-        当前聊天使用 Go 侧的本地演示 Provider，用于验证流式消息、窗口通信和
-        React 状态链路。密钥不会进入前端存储。
+      <div className="settings-key-state">
+        Windows Credential Manager：
+        <strong>{settings?.hasApiKey ? "已有 API Key" : "没有 API Key"}</strong>
       </div>
-    </div>
+
+      {error && (
+        <div className="settings-message settings-message--error" role="alert">
+          {error}
+        </div>
+      )}
+      {message && (
+        <div className="settings-message" role="status">
+          {message}
+        </div>
+      )}
+
+      <div className="settings-actions">
+        <button className="settings-button" disabled={saving} type="submit">
+          {saving ? "保存中…" : "保存配置"}
+        </button>
+        {settings?.hasApiKey && (
+          <button
+            className="settings-button settings-button--secondary"
+            disabled={saving}
+            onClick={() => void handleDeleteKey()}
+            type="button"
+          >
+            删除 API Key
+          </button>
+        )}
+      </div>
+
+      <div className="settings-notice">
+        API Key 只保存在 Windows Credential Manager 中，不写入前端存储、SQLite
+        或日志。HTTP 地址仅允许 localhost、127.0.0.1 或 ::1。
+      </div>
+    </form>
   );
+}
+
+function errorMessage(error: unknown): string {
+  if (error instanceof Error) {
+    return error.message;
+  }
+  return String(error);
 }
