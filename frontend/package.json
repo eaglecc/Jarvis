@@ -1,0 +1,40 @@
+{
+  "name": "jarvis-frontend",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "packageManager": "pnpm@10.26.2",
+  "scripts": {
+    "dev": "vite",
+    "build:dev": "tsc --noEmit && vite build --mode development --minify false",
+    "build": "tsc --noEmit && vite build --mode production",
+    "preview": "vite preview",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "check": "pnpm run lint && pnpm run test && pnpm run build"
+  },
+  "dependencies": {
+    "@wailsio/runtime": "3.1.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9",
+    "@types/node": "^24",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@vitejs/plugin-react": "^6.0.2",
+    "eslint": "^9",
+    "eslint-plugin-react-hooks": "^7",
+    "eslint-plugin-react-refresh": "^0.4",
+    "globals": "^16",
+    "prettier": "^3",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8",
+    "vite": "^8.0.16",
+    "vitest": "^4"
+  }
+}

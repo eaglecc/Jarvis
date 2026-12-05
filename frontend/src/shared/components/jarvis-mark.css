@@ -1,0 +1,70 @@
+.jarvis-mark {
+  position: relative;
+  display: inline-block;
+  flex: 0 0 auto;
+  border: 2px solid #263733;
+  border-radius: 44% 44% 48% 48%;
+  background: linear-gradient(145deg, #ffe7ae, #f3ba65);
+  box-shadow: inset -5px -5px 0 #dc994c66;
+}
+
+.jarvis-mark--small {
+  width: 32px;
+  height: 30px;
+}
+
+.jarvis-mark--medium {
+  width: 52px;
+  height: 48px;
+}
+
+.jarvis-mark__antenna {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% - 1px);
+  width: 2px;
+  height: 8px;
+  background: #263733;
+  transform: translateX(-50%);
+}
+
+.jarvis-mark__antenna::after {
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  width: 7px;
+  height: 7px;
+  border: 2px solid #263733;
+  border-radius: 50%;
+  background: #ef7c59;
+  content: "";
+  transform: translateX(-50%);
+}
+
+.jarvis-mark__eye {
+  position: absolute;
+  top: 42%;
+  width: 4px;
+  height: 6px;
+  border-radius: 50%;
+  background: #263733;
+}
+
+.jarvis-mark__eye--left {
+  left: 30%;
+}
+
+.jarvis-mark__eye--right {
+  right: 30%;
+}
+
+.jarvis-mark__mouth {
+  position: absolute;
+  top: 65%;
+  left: 50%;
+  width: 8px;
+  height: 4px;
+  border-bottom: 2px solid #263733;
+  border-radius: 0 0 8px 8px;
+  transform: translateX(-50%);
+}

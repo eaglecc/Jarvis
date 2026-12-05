@@ -1,0 +1,99 @@
+# Jarvis 开发指南
+
+## 环境
+
+- Windows 10/11 x64
+- Go 1.26+
+- Wails CLI v3.1+
+- Node.js 22+
+- pnpm 10+
+- Microsoft Edge WebView2 Runtime
+
+安装 Wails CLI：
+
+```powershell
+go install github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0
+```
+
+确保 `%USERPROFILE%\go\bin` 在 `PATH` 中。
+
+## 目录
+
+```text
+main.go                      Go/Wails 启动入口
+internal/
+  bootstrap/                 组合根和依赖装配
+  domain/                    稳定领域类型
+  application/               聊天与窗口用例
+  ports/                     应用层接口
+  adapters/llm/demo/         当前演示 Provider
+  platform/windows/          Wails 窗口与 Win32 命中测试
+  transport/wails/           Go Facade、DTO 和事件
+frontend/
+  src/pet/                   宠物窗口
+  src/chat/                  聊天窗口
+  src/settings/              设置窗口
+  bindings/                  Wails 自动生成绑定，不手工编辑
+  dist/                      Vite 生成资产，由 Go 嵌入
+```
+
+## 常用命令
+
+从工程根目录运行：
+
+```powershell
+wails3 task dev
+wails3 task build
+```
+
+只检查前端：
+
+```powershell
+cd frontend
+pnpm run check
+```
+
+只检查 Go：
+
+```powershell
+gofmt -w .
+go test ./...
+go vet ./...
+```
+
+重新生成 Wails 绑定：
+
+```powershell
+wails3 generate bindings -clean=true -ts -i
+```
+
+## 构建注意事项
+
+- `frontend/bindings` 是生成代码，不手工修改。
+- `frontend/dist/index.html` 必须存在。Wails 的嵌入资源服务器以资产根目录中的
+  `index.html` 作为入口检测条件；缺失时所有窗口都会显示资源错误页。
+- 不要对宠物窗口使用 `SetWindowRgn`。实测会破坏 Wails/WebView2 的
+  DirectComposition 透明内容。
+- 宠物透明区域使用平台层 `WM_NCHITTEST` 返回 `HTTRANSPARENT`。
+- UI 修改完成后至少执行一次 Wails production 构建。
+
+## 开发诊断开关
+
+以下环境变量只用于开发和 Windows UI 自动化，不属于正式用户配置：
+
+```powershell
+$env:JARVIS_SHOW_CHAT = "1"
+$env:JARVIS_SHOW_PET_IN_TASKBAR = "1"
+```
+
+- `JARVIS_SHOW_CHAT=1`：启动时直接显示聊天窗口。
+- `JARVIS_SHOW_PET_IN_TASKBAR=1`：让透明宠物窗口进入任务栏，便于目标窗口工具识别。
+
+正式启动时不要设置这些变量。
+
+## 当前限制
+
+- 聊天使用本地 Demo Provider，尚未调用真实模型。
+- 尚未接入 SQLite 和 Credential Manager。
+- 尚未增加托盘、开机启动、单实例和全屏检测。
+- Windows 10 透明窗口尚未实机验证。

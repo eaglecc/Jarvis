@@ -1,0 +1,13 @@
+[Desktop Entry]
+Version=1.0
+Name=Jarvis
+Comment=A Windows desktop AI companion
+# The Exec line includes %u to pass the URL to the application
+Exec=/usr/local/bin/jarvis %u
+Terminal=false
+Type=Application
+Icon=jarvis
+Categories=Utility;
+StartupWMClass=jarvis
+
+ 

@@ -1,0 +1,37 @@
+# Wails and Go build outputs
+.task
+.wails
+bin
+wails_windows_*.syso
+
+# Frontend dependencies and generated build output
+frontend/node_modules
+frontend/dist/*
+!frontend/dist/.gitkeep
+node_modules
+
+# Local environment and diagnostics
+.env
+.env.*
+!.env.example
+.artifacts
+coverage
+*.local
+
+# Deployment artifacts are generated locally
+deploy/artifacts/*
+!deploy/artifacts/.gitkeep
+
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# Editor and operating system files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.sw?

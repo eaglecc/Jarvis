@@ -1,0 +1,237 @@
+import { useEffect, useReducer, useRef, useState } from "react";
+
+import { ChatEventType } from "../../bindings/jarvis/internal/domain/models";
+import { JarvisMark } from "../shared/components/JarvisMark";
+import {
+  cancelChat,
+  startChat,
+  subscribeChat,
+} from "../shared/services/chat-service";
+import { openAppWindow } from "../shared/services/window-service";
+import {
+  chatReducer,
+  initialChatState,
+  type ChatMessage,
+} from "./chat-reducer";
+
+function createMessage(
+  role: ChatMessage["role"],
+  content: string,
+  pending = false,
+): ChatMessage {
+  return {
+    id: crypto.randomUUID(),
+    role,
+    content,
+    createdAt: new Date().toISOString(),
+    ...(pending ? { pending: true } : {}),
+  };
+}
+
+export function ChatApp() {
+  const [state, dispatch] = useReducer(chatReducer, initialChatState);
+  const [draft, setDraft] = useState("");
+  const [isStreaming, setIsStreaming] = useState(false);
+  const messagesEnd = useRef<HTMLDivElement>(null);
+  const activeRequestId = useRef<string | null>(null);
+  const activeAssistantId = useRef<string | null>(null);
+
+  useEffect(() => {
+    messagesEnd.current?.scrollIntoView({ behavior: "smooth" });
+  }, [state.messages]);
+
+  useEffect(
+    () =>
+      subscribeChat((event) => {
+        const assistantId = activeAssistantId.current;
+        if (!assistantId) {
+          return;
+        }
+        if (
+          activeRequestId.current !== null &&
+          event.requestId !== activeRequestId.current
+        ) {
+          return;
+        }
+
+        activeRequestId.current = event.requestId;
+        switch (event.type) {
+          case ChatEventType.ChatStarted:
+            break;
+          case ChatEventType.ChatDelta:
+            dispatch({
+              type: "reply/delta",
+              id: assistantId,
+              delta: event.delta ?? "",
+            });
+            break;
+          case ChatEventType.ChatCompleted:
+            dispatch({ type: "reply/complete", id: assistantId });
+            setIsStreaming(false);
+            activeAssistantId.current = null;
+            activeRequestId.current = null;
+            break;
+          case ChatEventType.ChatCancelled:
+            dispatch({ type: "reply/cancel", id: assistantId });
+            setIsStreaming(false);
+            activeAssistantId.current = null;
+            activeRequestId.current = null;
+            break;
+          case ChatEventType.ChatFailed:
+            dispatch({
+              type: "reply/fail",
+              id: assistantId,
+              message: event.error?.message ?? "模型没有返回结果",
+            });
+            setIsStreaming(false);
+            activeAssistantId.current = null;
+            activeRequestId.current = null;
+            break;
+        }
+      }),
+    [],
+  );
+
+  async function sendMessage() {
+    const content = draft.trim();
+    if (!content || isStreaming) {
+      return;
+    }
+
+    const user = createMessage("user", content);
+    const assistant = createMessage("assistant", "", true);
+
+    dispatch({ type: "request/start", user, assistant });
+    setDraft("");
+    setIsStreaming(true);
+    activeAssistantId.current = assistant.id;
+    activeRequestId.current = null;
+
+    try {
+      const requestId = await startChat(content);
+      if (
+        activeAssistantId.current === assistant.id &&
+        activeRequestId.current === null
+      ) {
+        activeRequestId.current = requestId;
+      }
+    } catch (error) {
+      dispatch({
+        type: "reply/fail",
+        id: assistant.id,
+        message: error instanceof Error ? error.message : String(error),
+      });
+      setIsStreaming(false);
+      activeAssistantId.current = null;
+      activeRequestId.current = null;
+    }
+  }
+
+  async function stopGeneration() {
+    const requestId = activeRequestId.current;
+    if (!requestId) {
+      return;
+    }
+    await cancelChat(requestId);
+  }
+
+  function handleKeyDown(event: React.KeyboardEvent<HTMLTextAreaElement>) {
+    if (event.key === "Enter" && !event.shiftKey) {
+      event.preventDefault();
+      void sendMessage();
+    }
+  }
+
+  return (
+    <main className="chat-shell">
+      <header className="chat-header">
+        <div className="chat-identity">
+          <JarvisMark size="medium" />
+          <div>
+            <h1>Jarvis</h1>
+            <p>
+              <span className="chat-online" />
+              桌面伙伴 · 本地演示模式
+            </p>
+          </div>
+        </div>
+        <button
+          aria-label="打开设置"
+          className="chat-icon-button"
+          onClick={() => void openAppWindow("settings")}
+          type="button"
+        >
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <path d="M12 8.25A3.75 3.75 0 1 0 12 15.75 3.75 3.75 0 0 0 12 8.25Zm8.25 3.75c0 .43-.03.85-.1 1.25l2.02 1.58-2 3.46-2.4-.97a8.3 8.3 0 0 1-2.17 1.25l-.36 2.56h-4l-.36-2.56a8.3 8.3 0 0 1-2.17-1.25l-2.4.97-2-3.46L6.33 13.25a8.36 8.36 0 0 1 0-2.5L4.31 9.17l2-3.46 2.4.97a8.3 8.3 0 0 1 2.17-1.25l.36-2.56h4l.36 2.56a8.3 8.3 0 0 1 2.17 1.25l2.4-.97 2 3.46-2.02 1.58c.07.4.1.82.1 1.25Z" />
+          </svg>
+        </button>
+      </header>
+
+      <section aria-label="对话记录" className="chat-messages">
+        {state.messages.map((message) => (
+          <article
+            className={`message message--${message.role} ${
+              message.failed ? "message--failed" : ""
+            } ${message.cancelled ? "message--cancelled" : ""}`}
+            key={message.id}
+          >
+            {message.role === "assistant" && <JarvisMark />}
+            <div className="message__bubble">
+              {message.pending && !message.content ? (
+                <span className="typing-indicator" aria-label="Jarvis 正在思考">
+                  <i />
+                  <i />
+                  <i />
+                </span>
+              ) : (
+                <p>{message.content}</p>
+              )}
+            </div>
+          </article>
+        ))}
+        <div ref={messagesEnd} />
+      </section>
+
+      <footer className="composer-wrap">
+        <div className="composer">
+          <textarea
+            aria-label="给 Jarvis 发消息"
+            disabled={isStreaming}
+            onChange={(event) => setDraft(event.target.value)}
+            onKeyDown={handleKeyDown}
+            placeholder={
+              isStreaming ? "Jarvis 正在回复…" : "和 Jarvis 说点什么"
+            }
+            rows={2}
+            value={draft}
+          />
+          {isStreaming ? (
+            <button
+              aria-label="停止生成"
+              className="composer__send composer__send--stop"
+              onClick={() => void stopGeneration()}
+              type="button"
+            >
+              <span />
+            </button>
+          ) : (
+            <button
+              aria-label="发送消息"
+              className="composer__send"
+              disabled={!draft.trim()}
+              onClick={() => void sendMessage()}
+              type="button"
+            >
+              <svg aria-hidden="true" viewBox="0 0 24 24">
+                <path d="m4 12 15-7-4.8 14-2.9-5.2L4 12Zm7.3 1.8L17 7l-7.1 9.8" />
+              </svg>
+            </button>
+          )}
+        </div>
+        <p className="composer-note">
+          当前为本地演示 Provider · Enter 发送，Shift + Enter 换行
+        </p>
+      </footer>
+    </main>
+  );
+}
