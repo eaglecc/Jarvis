@@ -31,6 +31,37 @@ function createMessage(
   };
 }
 
+function restoreMessage(message: {
+  id: string;
+  role: string;
+  content: string;
+  status: string;
+  createdAt: string;
+}): ChatMessage {
+  const failed =
+    message.status === "failed" || message.status === "interrupted";
+  const cancelled = message.status === "cancelled";
+  let content = message.content;
+  if (!content && failed) {
+    content =
+      message.status === "interrupted"
+        ? "上次回复因应用退出而中断。"
+        : "这次回复没有成功生成。";
+  } else if (!content && cancelled) {
+    content = "已停止生成。";
+  }
+
+  return {
+    id: message.id,
+    role: message.role === "user" ? "user" : "assistant",
+    content,
+    createdAt: message.createdAt,
+    pending: message.status === "streaming",
+    failed,
+    cancelled,
+  };
+}
+
 export function ChatApp() {
   const [state, dispatch] = useReducer(chatReducer, initialChatState);
   const [draft, setDraft] = useState("");
@@ -52,16 +83,7 @@ export function ChatApp() {
         }
         dispatch({
           type: "history/load",
-          messages: snapshot.messages.map((message) => ({
-            id: message.id,
-            role: message.role === "user" ? "user" : "assistant",
-            content: message.content,
-            createdAt: message.createdAt,
-            pending: message.status === "streaming",
-            failed:
-              message.status === "failed" || message.status === "interrupted",
-            cancelled: message.status === "cancelled",
-          })),
+          messages: snapshot.messages.map(restoreMessage),
         });
       })
       .catch((error: unknown) => {

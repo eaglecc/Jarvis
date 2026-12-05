@@ -72,7 +72,12 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
       return {
         messages: state.messages.map((message) =>
           message.id === action.id
-            ? { ...message, pending: false, cancelled: true }
+            ? {
+                ...message,
+                content: message.content || "已停止生成。",
+                pending: false,
+                cancelled: true,
+              }
             : message,
         ),
       };

@@ -97,4 +97,16 @@ describe("chatReducer", () => {
     expect(state.messages[0].id).toBe("welcome");
     expect(state.messages[1].id).toBe("user-history");
   });
+
+  it("shows a fallback when an empty reply is cancelled", () => {
+    const cancelled = chatReducer(startRequest(), {
+      type: "reply/cancel",
+      id: "assistant-1",
+    });
+
+    expect(cancelled.messages.at(-1)).toMatchObject({
+      content: "已停止生成。",
+      cancelled: true,
+    });
+  });
 });
