@@ -13,6 +13,7 @@ declare module "@wailsio/runtime" {
     namespace Events {
         interface CustomEvents {
             "jarvis:chat": domain$0.ChatEvent;
+            "jarvis:conversation-cleared": {};
             "jarvis:pet-state": domain$0.PetStateEvent;
         }
     }

@@ -49,7 +49,10 @@ func TestProviderStreamsOpenAICompatibleSSE(t *testing.T) {
 	}, apiKey, server.Client())
 
 	var chunks []string
-	err := provider.StreamReply(context.Background(), "你好", func(delta string) error {
+	err := provider.StreamReply(context.Background(), []domain.Message{{
+		Role:    domain.MessageRoleUser,
+		Content: "你好",
+	}}, func(delta string) error {
 		chunks = append(chunks, delta)
 		return nil
 	})
@@ -73,7 +76,10 @@ func TestProviderMapsAuthenticationFailureWithoutLeakingKey(t *testing.T) {
 		Model:   "test-model",
 	}, apiKey, server.Client())
 
-	err := provider.StreamReply(context.Background(), "你好", func(string) error { return nil })
+	err := provider.StreamReply(context.Background(), []domain.Message{{
+		Role:    domain.MessageRoleUser,
+		Content: "你好",
+	}}, func(string) error { return nil })
 	appErr := domain.AsAppError(err)
 	if appErr.Code != domain.CodeAuthentication {
 		t.Fatalf("error code = %q, want %q", appErr.Code, domain.CodeAuthentication)
@@ -104,7 +110,10 @@ func TestProviderCancellationInterruptsStream(t *testing.T) {
 	started := make(chan struct{})
 	finished := make(chan error, 1)
 	go func() {
-		finished <- provider.StreamReply(ctx, "缓慢回答", func(string) error {
+		finished <- provider.StreamReply(ctx, []domain.Message{{
+			Role:    domain.MessageRoleUser,
+			Content: "缓慢回答",
+		}}, func(string) error {
 			select {
 			case <-started:
 			default:

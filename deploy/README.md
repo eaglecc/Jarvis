@@ -40,5 +40,6 @@ deploy/
 
 - Jarvis V1 尚在开发中。
 - 已接入 OpenAI 兼容 Provider 和 Windows Credential Manager。
-- 尚无 SQLite 会话历史、托盘和开机启动。
+- 已接入 SQLite 会话历史。
+- 尚无托盘、单实例和开机启动。
 - 可执行文件尚未做 Authenticode 代码签名。

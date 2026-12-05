@@ -107,20 +107,20 @@
 
 ## Phase 5：SQLite 与会话恢复
 
-- 嵌入迁移
-- conversations/messages/schema_migrations
-- 默认持续会话
-- 用户消息和助手占位事务
-- 终态保存
-- 启动修复 `streaming → interrupted`
-- 清空会话
+- [x] 嵌入迁移
+- [x] conversations/messages/schema_migrations
+- [x] 默认持续会话
+- [x] 用户消息和助手占位事务
+- [x] 终态保存
+- [x] 启动修复 `streaming → interrupted`
+- [x] 清空会话
 
 退出标准：
 
-- 重启后恢复消息顺序和状态
-- 数据库失败返回可处理错误
-- 清空后历史不会重新出现
-- 迁移可在新旧数据库上重复验证
+- [x] 重启后恢复消息顺序和状态
+- [x] 数据库失败返回可处理错误
+- [x] 清空后历史不会重新出现
+- [x] 迁移可在新旧数据库上重复验证
 
 ## Phase 6：桌面集成
 

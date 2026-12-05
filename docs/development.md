@@ -29,6 +29,7 @@ internal/
   adapters/llm/openai/       OpenAI 兼容流式 Provider
   adapters/secrets/          Windows Credential Manager
   adapters/storage/          Provider 配置持久化
+  adapters/storage/sqlite/   会话、消息、迁移与恢复
   platform/windows/          Wails 窗口与 Win32 命中测试
   transport/wails/           Go Facade、DTO 和事件
 frontend/
@@ -94,16 +95,20 @@ go run .\tools\mock-openai -addr 127.0.0.1:18473
 ```powershell
 $env:JARVIS_SHOW_CHAT = "1"
 $env:JARVIS_SHOW_PET_IN_TASKBAR = "1"
+$env:JARVIS_CONFIG_DIR = "$PWD\.artifacts\test-config"
+$env:JARVIS_DATA_DIR = "$PWD\.artifacts\test-data"
 ```
 
 - `JARVIS_SHOW_CHAT=1`：启动时直接显示聊天窗口。
 - `JARVIS_SHOW_PET_IN_TASKBAR=1`：让透明宠物窗口进入任务栏，便于目标窗口工具识别。
+- `JARVIS_CONFIG_DIR`：覆盖非敏感设置目录，用于隔离测试。
+- `JARVIS_DATA_DIR`：覆盖 SQLite 数据目录，用于隔离测试。
 
 正式启动时不要设置这些变量。
 
 ## 当前限制
 
 - 已接入 OpenAI 兼容 Provider 和 Windows Credential Manager。
-- 尚未接入 SQLite 会话历史。
+- 已接入 SQLite 会话历史。
 - 尚未增加托盘、开机启动、单实例和全屏检测。
 - Windows 10 透明窗口尚未实机验证。

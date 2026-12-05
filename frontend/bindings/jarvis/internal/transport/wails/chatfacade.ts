@@ -5,6 +5,10 @@
 // @ts-ignore: Unused imports
 import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wailsio/runtime";
 
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
+import * as $models from "./models.js";
+
 /**
  * CancelChat stops the active response if the request ID is still running.
  */
@@ -12,9 +16,17 @@ export function CancelChat(requestID: string): $CancellablePromise<void> {
     return $Call.ByID(294328763, requestID);
 }
 
+export function ClearConversation(): $CancellablePromise<void> {
+    return $Call.ByID(4269627483);
+}
+
+export function GetSnapshot(): $CancellablePromise<$models.ChatSnapshot> {
+    return $Call.ByID(3179662325);
+}
+
 /**
  * StartChat begins one streamed assistant response and returns its request ID.
  */
-export function StartChat(prompt: string): $CancellablePromise<string> {
-    return $Call.ByID(4270641343, prompt);
+export function StartChat(input: $models.StartChatInput): $CancellablePromise<string> {
+    return $Call.ByID(4270641343, input);
 }

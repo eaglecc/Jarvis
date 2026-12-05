@@ -9,7 +9,7 @@ import (
 type ChatProvider interface {
 	StreamReply(
 		ctx context.Context,
-		prompt string,
+		messages []domain.Message,
 		emit func(delta string) error,
 	) error
 }
@@ -25,4 +25,5 @@ type ChatProviderResolver interface {
 type EventPublisher interface {
 	PublishChat(event domain.ChatEvent)
 	PublishPetState(state domain.PetState)
+	PublishConversationCleared()
 }

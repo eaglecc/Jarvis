@@ -7,6 +7,7 @@ import {
   getSettings,
   saveProvider,
 } from "../shared/services/settings-service";
+import { clearConversation } from "../shared/services/chat-service";
 
 type Section = "model" | "companion" | "memory";
 
@@ -60,12 +61,7 @@ export function SettingsApp() {
             </p>
           </div>
         )}
-        {section === "memory" && (
-          <div className="settings-card">
-            <h2>记忆先存在本地</h2>
-            <p>会话与长期记忆将存入 SQLite，并提供查看、导出与删除能力。</p>
-          </div>
-        )}
+        {section === "memory" && <MemorySettings />}
       </section>
     </main>
   );
@@ -238,4 +234,82 @@ function errorMessage(error: unknown): string {
     return error.message;
   }
   return String(error);
+}
+
+function MemorySettings() {
+  const [confirming, setConfirming] = useState(false);
+  const [clearing, setClearing] = useState(false);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+
+  async function handleClear() {
+    setClearing(true);
+    setError("");
+    setMessage("");
+    try {
+      await clearConversation();
+      setMessage("对话历史已清空");
+      setConfirming(false);
+    } catch (clearError) {
+      setError(errorMessage(clearError));
+    } finally {
+      setClearing(false);
+    }
+  }
+
+  return (
+    <div className="settings-card">
+      <h2>记忆保存在本地</h2>
+      <p>对话消息保存在本机 SQLite 中。清空会话不会删除模型配置或 API Key。</p>
+      <div className="settings-key-state">
+        数据库位置：
+        <strong>%LocalAppData%\Jarvis\data\jarvis.db</strong>
+      </div>
+
+      {error && (
+        <div className="settings-message settings-message--error" role="alert">
+          {error}
+        </div>
+      )}
+      {message && (
+        <div className="settings-message" role="status">
+          {message}
+        </div>
+      )}
+
+      {confirming ? (
+        <div className="settings-confirm">
+          <p>确认删除全部聊天历史？这个操作不能撤销。</p>
+          <div className="settings-actions">
+            <button
+              className="settings-button settings-button--danger"
+              disabled={clearing}
+              onClick={() => void handleClear()}
+              type="button"
+            >
+              {clearing ? "清空中…" : "确认清空"}
+            </button>
+            <button
+              className="settings-button settings-button--secondary"
+              disabled={clearing}
+              onClick={() => setConfirming(false)}
+              type="button"
+            >
+              取消
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="settings-actions">
+          <button
+            className="settings-button settings-button--danger-outline"
+            onClick={() => setConfirming(true)}
+            type="button"
+          >
+            清空对话历史
+          </button>
+        </div>
+      )}
+    </div>
+  );
 }

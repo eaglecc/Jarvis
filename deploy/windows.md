@@ -13,6 +13,14 @@
 便携版不会写入系统目录。删除 Jarvis 目录即可卸载；V1 数据层完成后，卸载步骤还会补充
 用户数据目录的处理说明。
 
+聊天历史保存在：
+
+```text
+%LocalAppData%\Jarvis\data\jarvis.db
+```
+
+卸载时如需同时删除聊天历史，需要在退出 Jarvis 后手动删除该文件。
+
 ## 2. 环境要求
 
 - Windows 10 或 Windows 11 x64

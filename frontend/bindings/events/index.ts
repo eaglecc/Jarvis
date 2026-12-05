@@ -14,6 +14,11 @@ import "../github.com/wailsapp/wails/v3/internal/eventcreate.js";
 export const JarvisChat = "jarvis:chat";
 
 /**
+ * Name of the custom event "jarvis:conversation-cleared".
+ */
+export const JarvisConversationCleared = "jarvis:conversation-cleared";
+
+/**
  * Name of the custom event "jarvis:pet-state".
  */
 export const JarvisPetState = "jarvis:pet-state";

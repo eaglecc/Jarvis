@@ -59,25 +59,32 @@ func NewProviderWithClient(
 
 func (p *Provider) StreamReply(
 	ctx context.Context,
-	prompt string,
+	messages []domain.Message,
 	emit func(delta string) error,
 ) error {
+	type requestMessage struct {
+		Role    string `json:"role"`
+		Content string `json:"content"`
+	}
+	requestMessages := make([]requestMessage, 0, len(messages))
+	for _, message := range messages {
+		if message.Content == "" {
+			continue
+		}
+		requestMessages = append(requestMessages, requestMessage{
+			Role:    string(message.Role),
+			Content: message.Content,
+		})
+	}
+
 	payload := struct {
-		Model    string `json:"model"`
-		Messages []struct {
-			Role    string `json:"role"`
-			Content string `json:"content"`
-		} `json:"messages"`
-		Stream bool `json:"stream"`
+		Model    string           `json:"model"`
+		Messages []requestMessage `json:"messages"`
+		Stream   bool             `json:"stream"`
 	}{
-		Model: p.profile.Model,
-		Messages: []struct {
-			Role    string `json:"role"`
-			Content string `json:"content"`
-		}{
-			{Role: "user", Content: prompt},
-		},
-		Stream: true,
+		Model:    p.profile.Model,
+		Messages: requestMessages,
+		Stream:   true,
 	}
 
 	body, err := json.Marshal(payload)

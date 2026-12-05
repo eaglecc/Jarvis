@@ -19,17 +19,19 @@ export type ChatAction =
   | { type: "reply/delta"; id: string; delta: string }
   | { type: "reply/complete"; id: string }
   | { type: "reply/fail"; id: string; message: string }
-  | { type: "reply/cancel"; id: string };
+  | { type: "reply/cancel"; id: string }
+  | { type: "history/load"; messages: ChatMessage[] }
+  | { type: "history/reset" };
+
+const welcomeMessage: ChatMessage = {
+  id: "welcome",
+  role: "assistant",
+  content: "我在。今天想一起做什么？",
+  createdAt: new Date(0).toISOString(),
+};
 
 export const initialChatState: ChatState = {
-  messages: [
-    {
-      id: "welcome",
-      role: "assistant",
-      content: "我在。今天想一起做什么？",
-      createdAt: new Date(0).toISOString(),
-    },
-  ],
+  messages: [welcomeMessage],
 };
 
 export function chatReducer(state: ChatState, action: ChatAction): ChatState {
@@ -74,5 +76,11 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
             : message,
         ),
       };
+    case "history/load":
+      return {
+        messages: [welcomeMessage, ...action.messages],
+      };
+    case "history/reset":
+      return initialChatState;
   }
 }

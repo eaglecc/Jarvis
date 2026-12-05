@@ -4,13 +4,16 @@
 
 V1 使用 SQLite 保存业务数据，使用 Windows Credential Manager 保存 API Key。
 
-SQLite 允许保存：
+当前 SQLite 保存：
 
 - 会话和消息
-- Provider 的非敏感配置
+- Schema 版本
+
+后续计划迁移到 SQLite：
+
+- Provider 非敏感配置
 - 用户偏好
 - 窗口位置
-- Schema 版本
 
 SQLite 禁止保存：
 
@@ -25,17 +28,11 @@ SQLite 禁止保存：
 conversations
   1 ───── N messages
 
-provider_profiles
-  └─ 非敏感配置
-       │ profile_data_key
-       ▼
-  Credential Manager
-
-app_settings
-  独立键值配置
-
 schema_migrations
   数据库版本记录
+
+当前 Provider 配置：%AppData%\Jarvis\settings.json
+当前 API Key：Windows Credential Manager
 ```
 
 ## 3. 表设计
@@ -91,6 +88,8 @@ messages(conversation_id, status)
 
 ### `provider_profiles`
 
+> 当前阶段 Provider 配置仍保存在 JSON 文件中；此表是后续统一数据层的目标设计。
+
 | 字段         | 类型    | 说明                   |
 | ------------ | ------- | ---------------------- |
 | `id`         | TEXT PK | UUID，同时用于凭据命名 |
@@ -104,6 +103,8 @@ messages(conversation_id, status)
 V1 UI 只显示一个当前配置，但表结构允许以后扩展多个 Provider Profile。
 
 ### `app_settings`
+
+> 当前尚未使用该表；此表是后续用户偏好和窗口位置的目标设计。
 
 | 字段         | 类型    | 说明         |
 | ------------ | ------- | ------------ |
@@ -217,10 +218,11 @@ Credential Manager 中的 API Key 不因清空会话而删除；删除 Key 是�
 
 ## 8. 数据目录与备份
 
-业务数据库、日志和缓存使用 Wails 提供的应用数据目录，不写入安装目录。
+业务数据库、日志和缓存不写入安装目录。
 
-- 数据库：应用数据目录下的 `data/jarvis.db`
+- 数据库：`%LocalAppData%\Jarvis\data\jarvis.db`
 - 日志：应用数据目录下的 `logs/`
 - WebView2 缓存：由 Wails/WebView2 管理
+- Provider 配置：`%AppData%\Jarvis\settings.json`
 
 V1 不提供自动云备份。导出和备份属于后续能力。

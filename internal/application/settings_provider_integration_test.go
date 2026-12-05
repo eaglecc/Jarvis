@@ -47,7 +47,10 @@ func TestConfiguredLocalProviderStreamsThroughSettingsService(t *testing.T) {
 	}
 
 	var chunks []string
-	if err := provider.StreamReply(context.Background(), "测试", func(delta string) error {
+	if err := provider.StreamReply(context.Background(), []domain.Message{{
+		Role:    domain.MessageRoleUser,
+		Content: "测试",
+	}}, func(delta string) error {
 		chunks = append(chunks, delta)
 		return nil
 	}); err != nil {

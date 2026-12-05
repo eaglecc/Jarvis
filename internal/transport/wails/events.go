@@ -7,13 +7,15 @@ import (
 )
 
 const (
-	ChatEventName     = "jarvis:chat"
-	PetStateEventName = "jarvis:pet-state"
+	ChatEventName                = "jarvis:chat"
+	PetStateEventName            = "jarvis:pet-state"
+	ConversationClearedEventName = "jarvis:conversation-cleared"
 )
 
 func init() {
 	application.RegisterEvent[domain.ChatEvent](ChatEventName)
 	application.RegisterEvent[domain.PetStateEvent](PetStateEventName)
+	application.RegisterEvent[struct{}](ConversationClearedEventName)
 }
 
 type EventPublisher struct {
@@ -30,4 +32,8 @@ func (p *EventPublisher) PublishChat(event domain.ChatEvent) {
 
 func (p *EventPublisher) PublishPetState(state domain.PetState) {
 	p.app.Event.Emit(PetStateEventName, domain.PetStateEvent{State: state})
+}
+
+func (p *EventPublisher) PublishConversationCleared() {
+	p.app.Event.Emit(ConversationClearedEventName, struct{}{})
 }

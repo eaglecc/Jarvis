@@ -4,8 +4,10 @@ import { ChatEventType } from "../../bindings/jarvis/internal/domain/models";
 import { JarvisMark } from "../shared/components/JarvisMark";
 import {
   cancelChat,
+  getChatSnapshot,
   startChat,
   subscribeChat,
+  subscribeConversationCleared,
 } from "../shared/services/chat-service";
 import { openAppWindow } from "../shared/services/window-service";
 import {
@@ -40,6 +42,46 @@ export function ChatApp() {
   useEffect(() => {
     messagesEnd.current?.scrollIntoView({ behavior: "smooth" });
   }, [state.messages]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void getChatSnapshot()
+      .then((snapshot) => {
+        if (cancelled || !snapshot.messages?.length) {
+          return;
+        }
+        dispatch({
+          type: "history/load",
+          messages: snapshot.messages.map((message) => ({
+            id: message.id,
+            role: message.role === "user" ? "user" : "assistant",
+            content: message.content,
+            createdAt: message.createdAt,
+            pending: message.status === "streaming",
+            failed:
+              message.status === "failed" || message.status === "interrupted",
+            cancelled: message.status === "cancelled",
+          })),
+        });
+      })
+      .catch((error: unknown) => {
+        console.error("load conversation", error);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(
+    () =>
+      subscribeConversationCleared(() => {
+        dispatch({ type: "history/reset" });
+        setIsStreaming(false);
+        activeAssistantId.current = null;
+        activeRequestId.current = null;
+      }),
+    [],
+  );
 
   useEffect(
     () =>
@@ -99,6 +141,7 @@ export function ChatApp() {
       return;
     }
 
+    const requestId = crypto.randomUUID();
     const user = createMessage("user", content);
     const assistant = createMessage("assistant", "", true);
 
@@ -109,12 +152,17 @@ export function ChatApp() {
     activeRequestId.current = null;
 
     try {
-      const requestId = await startChat(content);
+      const persistedRequestId = await startChat({
+        requestId,
+        userMessageId: user.id,
+        assistantMessageId: assistant.id,
+        prompt: content,
+      });
       if (
         activeAssistantId.current === assistant.id &&
         activeRequestId.current === null
       ) {
-        activeRequestId.current = requestId;
+        activeRequestId.current = persistedRequestId;
       }
     } catch (error) {
       dispatch({

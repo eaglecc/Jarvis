@@ -1,6 +1,7 @@
 package bootstrap
 
 import (
+	"context"
 	"io/fs"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
@@ -8,6 +9,7 @@ import (
 	"jarvis/internal/adapters/llm"
 	"jarvis/internal/adapters/secrets"
 	settingsstorage "jarvis/internal/adapters/storage/settings"
+	sqlitestorage "jarvis/internal/adapters/storage/sqlite"
 	internalapp "jarvis/internal/application"
 	platformwindows "jarvis/internal/platform/windows"
 	transportwails "jarvis/internal/transport/wails"
@@ -32,9 +34,24 @@ func Run(assets fs.FS) error {
 		secrets.NewWinCredStore(),
 		llm.NewProviderFactory(),
 	)
-	chatService := internalapp.NewChatService(settingsService, events)
+	conversationRepository, err := sqlitestorage.OpenDefault()
+	if err != nil {
+		return err
+	}
+	conversation, err := conversationRepository.Initialize(context.Background())
+	if err != nil {
+		_ = conversationRepository.Close()
+		return err
+	}
+	chatService := internalapp.NewChatService(
+		conversation,
+		settingsService,
+		conversationRepository,
+		events,
+	)
 	windowManager := platformwindows.NewManager(app)
 	if err := windowManager.CreateInitialWindows(); err != nil {
+		_ = conversationRepository.Close()
 		return err
 	}
 	windowService := internalapp.NewWindowService(windowManager)
@@ -45,5 +62,12 @@ func Run(assets fs.FS) error {
 
 	err = app.Run()
 	chatService.Shutdown()
+	closeErr := conversationRepository.Close()
+	if err != nil {
+		return err
+	}
+	if closeErr != nil {
+		return closeErr
+	}
 	return err
 }

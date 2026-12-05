@@ -11,6 +11,9 @@ export {
 };
 
 export type {
+    ChatMessageView,
+    ChatSnapshot,
     SaveProviderInput,
-    SettingsView
+    SettingsView,
+    StartChatInput
 } from "./models.js";

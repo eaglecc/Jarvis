@@ -14,6 +14,7 @@ const (
 	CodeProviderUnavailable ErrorCode = "provider_unavailable"
 	CodeTimeout             ErrorCode = "timeout"
 	CodeCancelled           ErrorCode = "cancelled"
+	CodeStorage             ErrorCode = "storage_error"
 	CodeInternal            ErrorCode = "internal"
 )
 

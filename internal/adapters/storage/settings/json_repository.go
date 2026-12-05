@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 
 	"jarvis/internal/domain"
@@ -30,6 +31,9 @@ func NewDefaultJSONRepository() (*JSONRepository, error) {
 		return nil, fmt.Errorf("resolve user config directory: %w", err)
 	}
 	jarvisDir := filepath.Join(configDir, "Jarvis")
+	if override := strings.TrimSpace(os.Getenv("JARVIS_CONFIG_DIR")); override != "" {
+		jarvisDir = override
+	}
 	if err := os.MkdirAll(jarvisDir, 0o700); err != nil {
 		return nil, fmt.Errorf("create Jarvis config directory: %w", err)
 	}

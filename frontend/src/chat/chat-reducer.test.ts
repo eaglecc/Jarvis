@@ -79,4 +79,22 @@ describe("chatReducer", () => {
       cancelled: true,
     });
   });
+
+  it("replaces the message list when history is loaded", () => {
+    const state = chatReducer(initialChatState, {
+      type: "history/load",
+      messages: [
+        {
+          id: "user-history",
+          role: "user",
+          content: "历史消息",
+          createdAt: "2026-01-01T00:00:00.000Z",
+        },
+      ],
+    });
+
+    expect(state.messages).toHaveLength(2);
+    expect(state.messages[0].id).toBe("welcome");
+    expect(state.messages[1].id).toBe("user-history");
+  });
 });

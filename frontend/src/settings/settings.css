@@ -200,6 +200,27 @@
   background: #f2ddd6;
 }
 
+.settings-button--danger {
+  background: #a9443b;
+}
+
+.settings-button--danger-outline {
+  color: #8b302a;
+  background: #f4dedb;
+}
+
+.settings-confirm {
+  margin-top: 20px;
+  padding: 14px;
+  border-radius: 12px;
+  background: #f8e2df;
+}
+
+.settings-confirm > p {
+  color: #7d3934;
+  font-weight: 600;
+}
+
 .settings-message {
   margin-top: 16px;
   padding: 10px 13px;
