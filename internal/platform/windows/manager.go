@@ -75,6 +75,13 @@ func (m *Manager) ShowSettings() error {
 	return m.createSettingsWindow(false)
 }
 
+func (m *Manager) BeginPetDrag() error {
+	if _, err := m.PetWindow(); err != nil {
+		return err
+	}
+	return beginPetDrag(petWindowHandle)
+}
+
 func (m *Manager) ShowPet() error {
 	window, err := m.PetWindow()
 	if err != nil {
@@ -156,11 +163,13 @@ func (m *Manager) createPetWindow() error {
 		if err := installPetHitTest(window); err != nil {
 			fmt.Printf("install pet hit test: %v\n", err)
 		}
-		m.fullscreenOnce.Do(func() {
-			startFullscreenWatcher(func(hidden bool) {
-				m.setFullscreenHidden(hidden)
+		if os.Getenv("JARVIS_DISABLE_FULLSCREEN_HIDE") != "1" {
+			m.fullscreenOnce.Do(func() {
+				startFullscreenWatcher(func(hidden bool) {
+					m.setFullscreenHidden(hidden)
+				})
 			})
-		})
+		}
 	})
 	window.OnWindowEvent(events.Common.WindowDidMove, func(*application.WindowEvent) {
 		m.schedulePetPositionSave()

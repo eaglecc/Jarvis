@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -137,5 +138,78 @@ func TestProviderCancellationInterruptsStream(t *testing.T) {
 		}
 	case <-time.After(2 * time.Second):
 		t.Fatal("timed out waiting for cancellation")
+	}
+}
+
+func TestProviderAllowsSameOriginRedirect(t *testing.T) {
+	const apiKey = "same-origin-secret"
+	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		if request.URL.Path == "/v1/chat/completions" {
+			http.Redirect(writer, request, "/redirected-stream", http.StatusTemporaryRedirect)
+			return
+		}
+		if request.URL.Path != "/redirected-stream" {
+			http.NotFound(writer, request)
+			return
+		}
+		if got := request.Header.Get("Authorization"); got != "Bearer "+apiKey {
+			t.Errorf("redirected authorization header = %q", got)
+		}
+		writer.Header().Set("Content-Type", "text/event-stream")
+		_, _ = fmt.Fprint(writer, "data: {\"choices\":[{\"delta\":{\"content\":\"重定向正常\"}}]}\n\n")
+		_, _ = fmt.Fprint(writer, "data: [DONE]\n\n")
+	}))
+	defer server.Close()
+
+	provider := NewProviderWithClient(domain.ProviderProfile{
+		BaseURL: server.URL + "/v1",
+		Model:   "test-model",
+	}, apiKey, server.Client())
+
+	var content strings.Builder
+	err := provider.StreamReply(context.Background(), []domain.Message{{
+		Role:    domain.MessageRoleUser,
+		Content: "测试",
+	}}, func(delta string) error {
+		content.WriteString(delta)
+		return nil
+	})
+	if err != nil {
+		t.Fatalf("StreamReply() error = %v", err)
+	}
+	if content.String() != "重定向正常" {
+		t.Fatalf("streamed content = %q", content.String())
+	}
+}
+
+func TestProviderRejectsCrossOriginRedirectWithoutFollowingIt(t *testing.T) {
+	var targetCalled atomic.Bool
+	target := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
+		targetCalled.Store(true)
+	}))
+	defer target.Close()
+
+	source := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		http.Redirect(writer, request, target.URL+"/v1/chat/completions", http.StatusTemporaryRedirect)
+	}))
+	defer source.Close()
+
+	provider := NewProviderWithClient(domain.ProviderProfile{
+		BaseURL: source.URL + "/v1",
+		Model:   "test-model",
+	}, "cross-origin-secret", source.Client())
+
+	err := provider.StreamReply(context.Background(), []domain.Message{{
+		Role:    domain.MessageRoleUser,
+		Content: "测试",
+	}}, func(string) error { return nil })
+	if err == nil {
+		t.Fatal("StreamReply() error = nil, want redirect rejection")
+	}
+	if targetCalled.Load() {
+		t.Fatal("cross-origin redirect target was called")
+	}
+	if appErr := domain.AsAppError(err); appErr.Code != domain.CodeNetworkUnavailable {
+		t.Fatalf("error code = %q, want %q", appErr.Code, domain.CodeNetworkUnavailable)
 	}
 }

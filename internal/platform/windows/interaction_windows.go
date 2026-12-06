@@ -3,8 +3,12 @@
 package windows
 
 import (
+	"errors"
 	"fmt"
+	"log/slog"
+	"sync/atomic"
 	"syscall"
+	"time"
 	"unsafe"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
@@ -15,6 +19,10 @@ const (
 	gwlpWndProc   = -4
 	wmNcHitTest   = 0x0084
 	htTransparent = ^uintptr(0)
+	swpNoSize     = 0x0001
+	swpNoZOrder   = 0x0004
+	swpNoActivate = 0x0010
+	vkLeftButton  = 0x01
 )
 
 type rect struct {
@@ -24,14 +32,23 @@ type rect struct {
 	Bottom int32
 }
 
+type point struct {
+	X int32
+	Y int32
+}
+
 var (
 	hitTestUser32        = windows.NewLazySystemDLL("user32.dll")
 	procSetWindowLongPtr = hitTestUser32.NewProc("SetWindowLongPtrW")
 	procCallWindowProc   = hitTestUser32.NewProc("CallWindowProcW")
 	procGetWindowRect    = hitTestUser32.NewProc("GetWindowRect")
+	procGetCursorPos     = hitTestUser32.NewProc("GetCursorPos")
+	procGetAsyncKeyState = hitTestUser32.NewProc("GetAsyncKeyState")
+	procSetWindowPos     = hitTestUser32.NewProc("SetWindowPos")
 	originalPetWndProc   uintptr
 	petWindowHandle      uintptr
 	petWndProcCallback   = syscall.NewCallback(petWindowProc)
+	petDragActive        atomic.Bool
 )
 
 func installPetHitTest(window *application.WebviewWindow) error {
@@ -93,15 +110,81 @@ func pointIsInsidePet(x, y, width, height int) bool {
 		return false
 	}
 
-	hintWidth := width - 50
-	hintLeft := (width - hintWidth) / 2
-	if x >= hintLeft && x <= hintLeft+hintWidth && y >= 0 && y <= 48 {
-		return true
+	bodyLeft := 38
+	bodyRight := width - 38
+	bodyTop := 62
+	bodyBottom := height - 32
+	return x >= bodyLeft && x <= bodyRight && y >= bodyTop && y <= bodyBottom
+}
+
+func beginPetDrag(hwnd uintptr) error {
+	if hwnd == 0 {
+		return errors.New("pet window handle is unavailable")
+	}
+	if !petDragActive.CompareAndSwap(false, true) {
+		return nil
 	}
 
-	bodyLeft := 34
-	bodyRight := width - bodyLeft
-	bodyTop := 56
-	bodyBottom := height - 12
-	return x >= bodyLeft && x <= bodyRight && y >= bodyTop && y <= bodyBottom
+	var cursor point
+	ok, _, callErr := procGetCursorPos.Call(uintptr(unsafe.Pointer(&cursor)))
+	if ok == 0 {
+		petDragActive.Store(false)
+		slog.Warn("begin pet drag", "error", callErr)
+		return fmt.Errorf("GetCursorPos: %w", callErr)
+	}
+	var bounds rect
+	ok, _, callErr = procGetWindowRect.Call(hwnd, uintptr(unsafe.Pointer(&bounds)))
+	if ok == 0 {
+		petDragActive.Store(false)
+		slog.Warn("begin pet drag", "error", callErr)
+		return fmt.Errorf("GetWindowRect: %w", callErr)
+	}
+	if !leftButtonDown() {
+		petDragActive.Store(false)
+		slog.Warn("begin pet drag", "reason", "left_button_released")
+		return errors.New("left mouse button is no longer down")
+	}
+
+	slog.Info("pet drag started")
+	go runPetDragLoop(hwnd, bounds, cursor)
+	return nil
+}
+
+func runPetDragLoop(hwnd uintptr, startBounds rect, startCursor point) {
+	defer func() {
+		petDragActive.Store(false)
+		slog.Info("pet drag ended")
+	}()
+
+	for leftButtonDown() {
+		var cursor point
+		ok, _, _ := procGetCursorPos.Call(uintptr(unsafe.Pointer(&cursor)))
+		if ok == 0 {
+			return
+		}
+		x, y := calculateDragPosition(startBounds, startCursor, cursor)
+		ok, _, _ = procSetWindowPos.Call(
+			hwnd,
+			0,
+			uintptr(x),
+			uintptr(y),
+			0,
+			0,
+			swpNoSize|swpNoZOrder|swpNoActivate,
+		)
+		if ok == 0 {
+			return
+		}
+		time.Sleep(8 * time.Millisecond)
+	}
+}
+
+func leftButtonDown() bool {
+	state, _, _ := procGetAsyncKeyState.Call(vkLeftButton)
+	return uint16(state)&0x8000 != 0
+}
+
+func calculateDragPosition(startBounds rect, startCursor, currentCursor point) (int32, int32) {
+	return startBounds.Left + currentCursor.X - startCursor.X,
+		startBounds.Top + currentCursor.Y - startCursor.Y
 }

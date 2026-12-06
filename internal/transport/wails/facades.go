@@ -89,6 +89,11 @@ func (f *WindowFacade) OpenSettings() error {
 	return f.service.ShowSettings()
 }
 
+// BeginPetDrag starts native window dragging while the pet pointer is held down.
+func (f *WindowFacade) BeginPetDrag() error {
+	return f.service.BeginPetDrag()
+}
+
 type SettingsView struct {
 	BaseURL    string `json:"baseUrl"`
 	Model      string `json:"model"`

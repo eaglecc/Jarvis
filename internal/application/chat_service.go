@@ -3,7 +3,7 @@ package application
 import (
 	"context"
 	"errors"
-	"log"
+	"log/slog"
 	"strings"
 	"sync"
 	"time"
@@ -263,7 +263,11 @@ func (s *ChatService) run(
 		status,
 		errorCode,
 	); persistenceError != nil {
-		log.Printf("save assistant result for request %s: %v", requestID, persistenceError)
+		slog.Error(
+			"save assistant result",
+			"request_id", requestID,
+			"error", persistenceError,
+		)
 		terminalEvent = domain.ChatEvent{
 			ProtocolVersion: domain.ChatProtocolVersion,
 			RequestID:       requestID,

@@ -12,7 +12,8 @@ func TestPointIsInsidePet(t *testing.T) {
 		want bool
 	}{
 		{name: "body center", x: 140, y: 180, want: true},
-		{name: "drag hint", x: 140, y: 20, want: true},
+		{name: "antenna", x: 140, y: 72, want: true},
+		{name: "removed drag hint area", x: 140, y: 20, want: false},
 		{name: "top left corner", x: 4, y: 4, want: false},
 		{name: "bottom right corner", x: 276, y: 316, want: false},
 		{name: "left of body", x: 10, y: 180, want: false},
@@ -56,5 +57,16 @@ func TestClampWindowPosition(t *testing.T) {
 	}
 	if got := clamp(60, 20, 100); got != 60 {
 		t.Fatalf("clamp middle = %d", got)
+	}
+}
+
+func TestPetDragPositionUsesCursorDelta(t *testing.T) {
+	startBounds := rect{Left: 100, Top: 200, Right: 380, Bottom: 520}
+	startCursor := point{X: 250, Y: 300}
+	currentCursor := point{X: 290, Y: 340}
+
+	x, y := calculateDragPosition(startBounds, startCursor, currentCursor)
+	if x != 140 || y != 240 {
+		t.Fatalf("drag position = (%d, %d), want (140, 240)", x, y)
 	}
 }

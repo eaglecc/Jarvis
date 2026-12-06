@@ -221,7 +221,7 @@ Credential Manager 中的 API Key 不因清空会话而删除；删除 Key 是�
 业务数据库、日志和缓存不写入安装目录。
 
 - 数据库：`%LocalAppData%\Jarvis\data\jarvis.db`
-- 日志：应用数据目录下的 `logs/`
+- 日志：`%LocalAppData%\Jarvis\logs\jarvis.log`，轮转备份为 `jarvis.log.1`
 - WebView2 缓存：由 Wails/WebView2 管理
 - Provider 配置：`%AppData%\Jarvis\settings.json`
 

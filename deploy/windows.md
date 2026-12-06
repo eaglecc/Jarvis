@@ -8,7 +8,8 @@
 2. 确认系统已安装 Microsoft Edge WebView2 Runtime。
 3. 双击 `Jarvis.exe`。
 4. Jarvis 宠物出现在主屏右下角。
-5. 点击宠物打开聊天窗口。
+5. 单击宠物打开聊天窗口。
+6. 按住宠物约 150ms 后拖动可改变位置。
 
 系统托盘菜单支持：
 
@@ -26,6 +27,16 @@
 ```text
 %LocalAppData%\Jarvis\data\jarvis.db
 ```
+
+运行诊断日志保存在：
+
+```text
+%LocalAppData%\Jarvis\logs\jarvis.log
+```
+
+单个日志文件达到 2 MiB 后会轮转为 `jarvis.log.1`。日志会脱敏常见 API Key 和
+Authorization 信息，但仍可能包含请求 ID、模型名称和本机路径；提交问题前应先检查
+内容。
 
 卸载时如需同时删除聊天历史，需要在退出 Jarvis 后手动删除该文件。
 
@@ -108,6 +119,10 @@ wails3 task package
 ### 程序无法启动或显示空白
 
 检查 Microsoft Edge WebView2 Runtime 是否安装。
+
+如果进程启动后立即退出，查看
+`%LocalAppData%\Jarvis\logs\jarvis.log` 和 `jarvis.log.1` 中的最后记录。日志中
+不应出现 API Key；如发现疑似凭据，请停止分享并先撤销对应 Key。
 
 ### 宠物出现在屏幕外
 

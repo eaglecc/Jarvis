@@ -7,3 +7,7 @@ export function openAppWindow(window: AppWindow): Promise<void> {
     ? WindowFacade.OpenChat()
     : WindowFacade.OpenSettings();
 }
+
+export function beginPetDrag(): Promise<void> {
+  return WindowFacade.BeginPetDrag();
+}

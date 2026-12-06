@@ -1,15 +1,18 @@
 import { Events } from "@wailsio/runtime";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { JarvisPetState } from "../../bindings/events";
 import type { PetState } from "../../bindings/jarvis/internal/domain/models";
-import { openAppWindow } from "../shared/services/window-service";
+import { reportFrontendEvent } from "../shared/services/diagnostics-service";
+import { beginPetDrag, openAppWindow } from "../shared/services/window-service";
+import { createPetPressController } from "./pet-press";
 
 export function PetApp() {
   const [isOpening, setIsOpening] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
   const [petState, setPetState] = useState<PetState>("idle" as PetState);
 
-  async function openChat() {
+  const openChat = useCallback(async () => {
     if (isOpening) {
       return;
     }
@@ -20,7 +23,26 @@ export function PetApp() {
     } finally {
       setIsOpening(false);
     }
-  }
+  }, [isOpening]);
+
+  const pressController = useMemo(
+    () =>
+      createPetPressController({
+        onTap: () => {
+          void openChat();
+        },
+        onLongPress: () => {
+          void reportFrontendEvent("pet_long_press").catch(() => {
+            // Dragging must continue if diagnostic logging is unavailable.
+          });
+          setIsDragging(true);
+          void beginPetDrag().catch(() => {
+            setIsDragging(false);
+          });
+        },
+      }),
+    [openChat],
+  );
 
   useEffect(
     () =>
@@ -30,30 +52,54 @@ export function PetApp() {
     [],
   );
 
-  const hint =
+  const statusText =
     petState === "thinking"
-      ? "正在想一想…"
+      ? "Jarvis 正在思考"
       : petState === "speaking"
-        ? "正在回答你…"
-        : "点我聊天 · 拖动换位置";
+        ? "Jarvis 正在回答"
+        : "Jarvis 已就绪";
 
   return (
     <main className="pet-stage">
-      <div className="pet-hint" aria-live="polite">
-        <span className="pet-hint__dot" />
-        {hint}
-      </div>
+      <span aria-live="polite" className="sr-only">
+        {statusText}
+      </span>
 
       <div
-        aria-label="打开与 Jarvis 的对话"
+        aria-label="点击打开与 Jarvis 的对话，长按拖动宠物"
         className={`jarvis-pet jarvis-pet--${petState} ${
           isOpening ? "jarvis-pet--opening" : ""
-        }`}
-        onClick={() => void openChat()}
+        } ${isDragging ? "jarvis-pet--dragging" : ""}`}
+        onContextMenu={(event) => event.preventDefault()}
         onKeyDown={(event) => {
           if (event.key === "Enter" || event.key === " ") {
             event.preventDefault();
             void openChat();
+          }
+        }}
+        onPointerCancel={(event) => {
+          pressController.cancel();
+          setIsDragging(false);
+          if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+            event.currentTarget.releasePointerCapture(event.pointerId);
+          }
+        }}
+        onPointerDown={(event) => {
+          if (event.button !== 0 || isOpening) {
+            return;
+          }
+          setIsDragging(false);
+          event.currentTarget.setPointerCapture(event.pointerId);
+          pressController.pointerDown(event.clientX, event.clientY);
+        }}
+        onPointerMove={(event) => {
+          pressController.pointerMove(event.clientX, event.clientY);
+        }}
+        onPointerUp={(event) => {
+          pressController.pointerUp();
+          setIsDragging(false);
+          if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+            event.currentTarget.releasePointerCapture(event.pointerId);
           }
         }}
         role="button"

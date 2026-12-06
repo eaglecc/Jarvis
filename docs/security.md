@@ -50,7 +50,8 @@ jarvis/provider/<profile-id>/api-key
 - `http://` 只允许 `localhost`、`127.0.0.1` 和 `::1`。
 - 禁止 `file:`、`javascript:`、`data:`、`ftp:` 等协议。
 - 禁止空 Host、用户信息嵌入和畸形端口。
-- HTTP 重定向必须重新校验协议和主机，不能自动跳转到禁用目标。
+- HTTP 重定向必须重新校验协议和主机，不能自动跳转到禁用目标。V1 只允许同源
+  重定向，最多 10 次；跨源重定向会终止请求。
 - V1 不自动访问内网私有地址，除非用户明确配置本机回环地址。
 
 URL 校验放在领域/应用边界，不能只由 React 输入框验证。
@@ -69,6 +70,8 @@ URL 校验放在领域/应用边界，不能只由 React 输入框验证。
 - 禁用原始 HTML。
 - 链接目标经过 Go/React 双侧协议检查。
 - 外链交给 Windows 默认浏览器打开。
+- Go 侧只接受 HTTP/HTTPS 且不含用户信息的绝对 URL，再通过 Windows
+  `ShellExecute` 打开。
 - 不在应用 WebView 中加载远程网页。
 - 不自动执行模型返回的代码块。
 - 代码块只做展示和复制。
@@ -102,7 +105,22 @@ V1 不开放图片远程加载或任意 iframe。
 - 完整 Provider 响应
 - 用户目录之外的敏感路径
 
-日志使用滚动文件，默认保存在应用数据目录。V1 不上传日志。
+日志使用 Go `log/slog` 输出 JSON 行，默认保存到：
+
+```text
+%LocalAppData%\Jarvis\logs\jarvis.log
+```
+
+单个日志文件达到约 2 MiB 后轮转，并保留一个 `jarvis.log.1` 备份。Wails 系统日志
+只记录 WARN 及以上级别，应用生命周期记录 INFO 级别。Wails runtime 错误和应用
+panic 会记录安全错误文本与堆栈；写入文件前会脱敏 Bearer Token、Authorization、
+Cookie、API Key、GitHub Token 和常见云端密钥格式。日志仍禁止主动写入完整聊天正文
+或 Provider 原始响应。V1 不上传日志。
+
+React 窗口异常只允许通过诊断 Facade 上报固定的窗口名和异常类别，不允许上传异常
+消息、组件树、Props、输入内容或模型回复。Go 侧对诊断字段执行白名单校验。
+
+开发与自动化测试可用 `JARVIS_LOG_DIR` 覆盖日志目录。
 
 ## 9. 数据删除
 

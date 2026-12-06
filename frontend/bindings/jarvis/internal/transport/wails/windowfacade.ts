@@ -5,6 +5,13 @@
 // @ts-ignore: Unused imports
 import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wailsio/runtime";
 
+/**
+ * BeginPetDrag starts native window dragging while the pet pointer is held down.
+ */
+export function BeginPetDrag(): $CancellablePromise<void> {
+    return $Call.ByID(2269238061);
+}
+
 export function OpenChat(): $CancellablePromise<void> {
     return $Call.ByID(2520818947);
 }

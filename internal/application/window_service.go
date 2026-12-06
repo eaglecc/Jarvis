@@ -17,3 +17,7 @@ func (s *WindowService) ShowChat() error {
 func (s *WindowService) ShowSettings() error {
 	return s.controller.ShowSettings()
 }
+
+func (s *WindowService) BeginPetDrag() error {
+	return s.controller.BeginPetDrag()
+}

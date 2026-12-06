@@ -27,6 +27,7 @@ internal/
   application/               聊天与窗口用例
   ports/                     应用层接口
   adapters/llm/openai/       OpenAI 兼容流式 Provider
+  adapters/logging/          结构化、轮转与脱敏日志
   adapters/secrets/          Windows Credential Manager
   adapters/storage/          Provider 配置持久化
   adapters/storage/sqlite/   会话、消息、迁移与恢复
@@ -81,6 +82,11 @@ go run .\tools\mock-openai -addr 127.0.0.1:18473
 ## 构建注意事项
 
 - `frontend/bindings` 是生成代码，不手工修改。
+- 应用图标源文件为 `build/appicon.png`，可通过
+  `.\build\generate-appicon.ps1` 重新生成。
+- 替换图标后运行
+  `wails3 generate icons -input build/appicon.png -windowsfilename build/windows/icon.ico`
+  更新 Windows ICO；正式构建也会按任务依赖自动刷新。
 - `frontend/dist/index.html` 必须存在。Wails 的嵌入资源服务器以资产根目录中的
   `index.html` 作为入口检测条件；缺失时所有窗口都会显示资源错误页。
 - 不要对宠物窗口使用 `SetWindowRgn`。实测会破坏 Wails/WebView2 的
@@ -95,14 +101,18 @@ go run .\tools\mock-openai -addr 127.0.0.1:18473
 ```powershell
 $env:JARVIS_SHOW_CHAT = "1"
 $env:JARVIS_SHOW_PET_IN_TASKBAR = "1"
+$env:JARVIS_DISABLE_FULLSCREEN_HIDE = "1"
 $env:JARVIS_CONFIG_DIR = "$PWD\.artifacts\test-config"
 $env:JARVIS_DATA_DIR = "$PWD\.artifacts\test-data"
+$env:JARVIS_LOG_DIR = "$PWD\.artifacts\test-logs"
 ```
 
 - `JARVIS_SHOW_CHAT=1`：启动时直接显示聊天窗口。
 - `JARVIS_SHOW_PET_IN_TASKBAR=1`：让透明宠物窗口进入任务栏，便于目标窗口工具识别。
+- `JARVIS_DISABLE_FULLSCREEN_HIDE=1`：禁用全屏自动隐藏，便于桌面 UI 自动化。
 - `JARVIS_CONFIG_DIR`：覆盖非敏感设置目录，用于隔离测试。
 - `JARVIS_DATA_DIR`：覆盖 SQLite 数据目录，用于隔离测试。
+- `JARVIS_LOG_DIR`：覆盖日志目录，用于隔离测试。
 
 正式启动时不要设置这些变量。
 
@@ -111,7 +121,7 @@ $env:JARVIS_DATA_DIR = "$PWD\.artifacts\test-data"
 - 已接入 OpenAI 兼容 Provider 和 Windows Credential Manager。
 - 已接入 SQLite 会话历史。
 - 已接入托盘、单实例、开机启动、位置恢复和全屏避让。
+- 已接入 delta 合并渲染、脱敏滚动日志与 Wails panic 记录。
 - Windows 10 与多显示器 DPI 仍需实机验证。
 - 全屏检测逻辑已有测试，但尚未覆盖真实游戏和视频端到端场景。
-- 尚未增加托盘、开机启动、单实例和全屏检测。
 - Windows 10 透明窗口尚未实机验证。

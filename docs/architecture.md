@@ -303,7 +303,8 @@ Idle
 - `Cancel(requestId)` 只能取消当前活动请求。
 - 应用退出、数据库关闭前统一取消所有请求。
 - 已经收到部分内容的请求不自动重试。
-- Provider 流式内容按时间窗口合并后发布给前端。
+- Provider 仍按网络分片发布 delta；聊天窗口在 24ms 时间窗内合并连续 delta，
+  更新 reducer 前先聚合，终态事件到达时强制 flush。
 
 ## 9. 事件协议
 
@@ -345,7 +346,8 @@ Idle
 - 聊天 Markdown 禁止原始 HTML。
 - 外链只允许安全协议并交给系统浏览器。
 - Release 关闭 DevTools，不启用远程调试。
-- 日志不记录请求头、API Key 和完整消息正文。
+- 日志不记录请求头、API Key 和完整消息正文；Wails 错误与 panic 在写入滚动文件前
+  再次执行凭据脱敏。
 - V1 不开放文件、Shell、网络控制或系统工具权限。
 
 ## 11. Windows 兼容性与验证结果
@@ -358,7 +360,7 @@ Wails v3 支持多窗口、无边框窗口、置顶和 `IgnoreMouseEvents`。官
 - Wails v3.1 production 构建成功
 - 宠物透明窗口可见并定位到主屏右下角
 - 点击宠物可以打开聊天窗口
-- 顶部提示区可以拖动窗口
+- 单击宠物打开聊天，长按宠物触发原生窗口拖动
 - `WM_NCHITTEST` 对宠物轮廓内返回正常命中，对轮廓外返回 `HTTRANSPARENT`
 - 聊天窗口完成 Go 流式事件到 React 的显示
 
@@ -368,6 +370,10 @@ Wails v3 支持多窗口、无边框窗口、置顶和 `IgnoreMouseEvents`。官
 - 多显示器以及 125%/150% DPI
 - 全屏应用检测
 - 应用长时间运行的 GPU 和内存基线
+
+宠物窗口不显示常驻操作提示文字。前端通过 150ms 长按阈值识别拖动意图；Go 平台层在
+左键保持按下期间跟随全局光标位置调用 Win32 `SetWindowPos` 移动宠物窗口，松开左键
+后自动结束。短按在 pointer up 后打开聊天，移动超过 6px 会取消本次单击手势。
 
 不能用 `SetWindowRgn` 实现宠物轮廓裁剪；实测会破坏 Wails/WebView2 的
 DirectComposition 透明内容。当前实现使用原生 `WM_NCHITTEST` 回调。

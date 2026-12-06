@@ -1,4 +1,4 @@
-import { useEffect, useReducer, useRef, useState } from "react";
+import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 
 import { ChatEventType } from "../../bindings/jarvis/internal/domain/models";
 import { JarvisMark } from "../shared/components/JarvisMark";
@@ -16,6 +16,9 @@ import {
   type ChatMessage,
 } from "./chat-reducer";
 import { MarkdownMessage } from "./MarkdownMessage";
+import { createDeltaBatcher } from "./stream-batcher";
+
+const MAX_MESSAGE_LENGTH = 12_000;
 
 function createMessage(
   role: ChatMessage["role"],
@@ -69,6 +72,15 @@ export function ChatApp() {
   const messagesEnd = useRef<HTMLDivElement>(null);
   const activeRequestId = useRef<string | null>(null);
   const activeAssistantId = useRef<string | null>(null);
+  const deltaBatcher = useMemo(
+    () =>
+      createDeltaBatcher({
+        onFlush: (id, delta) => {
+          dispatch({ type: "reply/delta", id, delta });
+        },
+      }),
+    [],
+  );
 
   useEffect(() => {
     messagesEnd.current?.scrollIntoView({ behavior: "smooth" });
@@ -94,68 +106,65 @@ export function ChatApp() {
     };
   }, []);
 
-  useEffect(
-    () =>
-      subscribeConversationCleared(() => {
-        dispatch({ type: "history/reset" });
-        setIsStreaming(false);
-        activeAssistantId.current = null;
-        activeRequestId.current = null;
-      }),
-    [],
-  );
+  useEffect(() => {
+    const unsubscribe = subscribeConversationCleared(() => {
+      deltaBatcher.discard();
+      dispatch({ type: "history/reset" });
+      setIsStreaming(false);
+      activeAssistantId.current = null;
+      activeRequestId.current = null;
+    });
+    return unsubscribe;
+  }, [deltaBatcher]);
 
-  useEffect(
-    () =>
-      subscribeChat((event) => {
-        const assistantId = activeAssistantId.current;
-        if (!assistantId) {
-          return;
-        }
-        if (
-          activeRequestId.current !== null &&
-          event.requestId !== activeRequestId.current
-        ) {
-          return;
-        }
+  useEffect(() => {
+    const unsubscribe = subscribeChat((event) => {
+      const assistantId = activeAssistantId.current;
+      if (!assistantId) {
+        return;
+      }
+      if (event.requestId !== activeRequestId.current) {
+        return;
+      }
 
-        activeRequestId.current = event.requestId;
-        switch (event.type) {
-          case ChatEventType.ChatStarted:
-            break;
-          case ChatEventType.ChatDelta:
-            dispatch({
-              type: "reply/delta",
-              id: assistantId,
-              delta: event.delta ?? "",
-            });
-            break;
-          case ChatEventType.ChatCompleted:
-            dispatch({ type: "reply/complete", id: assistantId });
-            setIsStreaming(false);
-            activeAssistantId.current = null;
-            activeRequestId.current = null;
-            break;
-          case ChatEventType.ChatCancelled:
-            dispatch({ type: "reply/cancel", id: assistantId });
-            setIsStreaming(false);
-            activeAssistantId.current = null;
-            activeRequestId.current = null;
-            break;
-          case ChatEventType.ChatFailed:
-            dispatch({
-              type: "reply/fail",
-              id: assistantId,
-              message: event.error?.message ?? "模型没有返回结果",
-            });
-            setIsStreaming(false);
-            activeAssistantId.current = null;
-            activeRequestId.current = null;
-            break;
-        }
-      }),
-    [],
-  );
+      switch (event.type) {
+        case ChatEventType.ChatStarted:
+          break;
+        case ChatEventType.ChatDelta:
+          deltaBatcher.push(assistantId, event.delta ?? "");
+          break;
+        case ChatEventType.ChatCompleted:
+          deltaBatcher.flush();
+          dispatch({ type: "reply/complete", id: assistantId });
+          setIsStreaming(false);
+          activeAssistantId.current = null;
+          activeRequestId.current = null;
+          break;
+        case ChatEventType.ChatCancelled:
+          deltaBatcher.flush();
+          dispatch({ type: "reply/cancel", id: assistantId });
+          setIsStreaming(false);
+          activeAssistantId.current = null;
+          activeRequestId.current = null;
+          break;
+        case ChatEventType.ChatFailed:
+          deltaBatcher.flush();
+          dispatch({
+            type: "reply/fail",
+            id: assistantId,
+            message: event.error?.message ?? "模型没有返回结果",
+          });
+          setIsStreaming(false);
+          activeAssistantId.current = null;
+          activeRequestId.current = null;
+          break;
+      }
+    });
+    return () => {
+      unsubscribe();
+      deltaBatcher.discard();
+    };
+  }, [deltaBatcher]);
 
   async function sendMessage() {
     const content = draft.trim();
@@ -171,22 +180,18 @@ export function ChatApp() {
     setDraft("");
     setIsStreaming(true);
     activeAssistantId.current = assistant.id;
-    activeRequestId.current = null;
+    activeRequestId.current = requestId;
+    deltaBatcher.discard();
 
     try {
-      const persistedRequestId = await startChat({
+      await startChat({
         requestId,
         userMessageId: user.id,
         assistantMessageId: assistant.id,
         prompt: content,
       });
-      if (
-        activeAssistantId.current === assistant.id &&
-        activeRequestId.current === null
-      ) {
-        activeRequestId.current = persistedRequestId;
-      }
     } catch (error) {
+      deltaBatcher.flush();
       dispatch({
         type: "reply/fail",
         id: assistant.id,
@@ -279,6 +284,7 @@ export function ChatApp() {
           <textarea
             aria-label="给 Jarvis 发消息"
             disabled={isStreaming}
+            maxLength={MAX_MESSAGE_LENGTH}
             onChange={(event) => setDraft(event.target.value)}
             onKeyDown={handleKeyDown}
             placeholder={

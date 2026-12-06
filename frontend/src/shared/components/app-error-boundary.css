@@ -1,0 +1,105 @@
+.app-error {
+  display: grid;
+  min-height: 100vh;
+  padding: 32px;
+  place-items: center;
+  color: #20302d;
+  background:
+    radial-gradient(circle at 12% 4%, #fffaf0 0, transparent 35%), #f3eee5;
+}
+
+.app-error__card {
+  display: grid;
+  width: min(100%, 460px);
+  padding: 30px;
+  justify-items: start;
+  border: 1px solid #20302d14;
+  border-radius: 24px;
+  background: #fffaf2;
+  box-shadow: 0 20px 70px #6f5c4324;
+}
+
+.app-error__card .jarvis-mark {
+  margin-bottom: 18px;
+}
+
+.app-error__eyebrow {
+  margin: 0 0 7px;
+  color: #9a7a57;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.15em;
+}
+
+.app-error h1 {
+  margin: 0;
+  font-size: clamp(22px, 4vw, 32px);
+  letter-spacing: -0.04em;
+}
+
+.app-error__message {
+  margin: 12px 0 22px;
+  color: #64716c;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.app-error__button {
+  padding: 10px 17px;
+  border-radius: 999px;
+  color: #fffaf2;
+  background: #cf7935;
+  box-shadow: 0 7px 18px #b566292d;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 750;
+}
+
+.app-error__button:hover {
+  background: #bb672d;
+}
+
+.app-error small {
+  margin-top: 16px;
+  color: #87908c;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.app-error--pet {
+  min-height: 100%;
+  padding: 56px 34px 12px;
+  background: transparent;
+}
+
+.app-error--pet .app-error__card {
+  width: 100%;
+  padding: 15px;
+  justify-items: center;
+  border-radius: 18px;
+  text-align: center;
+}
+
+.app-error--pet .app-error__card .jarvis-mark {
+  margin-bottom: 10px;
+}
+
+.app-error--pet .app-error__eyebrow {
+  margin-bottom: 5px;
+  font-size: 8px;
+}
+
+.app-error--pet h1 {
+  font-size: 15px;
+}
+
+.app-error--pet .app-error__message {
+  margin: 7px 0 11px;
+  font-size: 10px;
+  line-height: 1.45;
+}
+
+.app-error--pet .app-error__button {
+  padding: 7px 12px;
+  font-size: 11px;
+}

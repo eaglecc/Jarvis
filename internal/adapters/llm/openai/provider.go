@@ -10,6 +10,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 
@@ -45,7 +46,10 @@ func NewProvider(profile domain.ProviderProfile, apiKey string) *Provider {
 	return &Provider{
 		profile: profile,
 		apiKey:  apiKey,
-		client:  &http.Client{Transport: transport},
+		client: &http.Client{
+			Transport:     transport,
+			CheckRedirect: checkProviderRedirect,
+		},
 	}
 }
 
@@ -54,7 +58,9 @@ func NewProviderWithClient(
 	apiKey string,
 	client *http.Client,
 ) *Provider {
-	return &Provider{profile: profile, apiKey: apiKey, client: client}
+	securedClient := *client
+	securedClient.CheckRedirect = checkProviderRedirect
+	return &Provider{profile: profile, apiKey: apiKey, client: &securedClient}
 }
 
 func (p *Provider) StreamReply(
@@ -140,6 +146,47 @@ func mapRequestError(ctx context.Context, err error) error {
 		return domain.NewError(domain.CodeTimeout, "连接模型服务超时", true, err)
 	}
 	return domain.NewError(domain.CodeNetworkUnavailable, "无法连接模型服务", true, err)
+}
+
+func checkProviderRedirect(request *http.Request, via []*http.Request) error {
+	if len(via) == 0 {
+		return errors.New("provider redirect has no original request")
+	}
+	if len(via) >= 10 {
+		return errors.New("provider redirect limit exceeded")
+	}
+	if request.URL.User != nil {
+		return errors.New("provider redirect contains user information")
+	}
+
+	original := via[0].URL
+	if !sameURLOrigin(original, request.URL) {
+		request.Header.Del("Authorization")
+		return fmt.Errorf(
+			"provider redirect changed origin from %s to %s",
+			original.Host,
+			request.URL.Host,
+		)
+	}
+	return nil
+}
+
+func sameURLOrigin(left, right *url.URL) bool {
+	return strings.EqualFold(effectiveURLOrigin(left), effectiveURLOrigin(right))
+}
+
+func effectiveURLOrigin(value *url.URL) string {
+	port := value.Port()
+	if port == "" {
+		switch strings.ToLower(value.Scheme) {
+		case "http":
+			port = "80"
+		case "https":
+			port = "443"
+		}
+	}
+	return strings.ToLower(value.Scheme) + "://" +
+		strings.ToLower(value.Hostname()) + ":" + port
 }
 
 func mapStatusError(response *http.Response) error {

@@ -14,6 +14,15 @@ export interface ChatSnapshot {
     "messages": ChatMessageView[] | null;
 }
 
+export interface FrontendEventInput {
+    "kind": string;
+}
+
+export interface FrontendFailureInput {
+    "window": string;
+    "kind": string;
+}
+
 export interface SaveProviderInput {
     "baseUrl": string;
     "model": string;

@@ -29,6 +29,7 @@ internal/
   ports/
   adapters/
     llm/
+    logging/
     storage/
     secrets/
   platform/windows/
@@ -44,8 +45,7 @@ docs_learn/
 职责：
 
 - 宠物动画和视觉状态
-- 拖动窗口
-- 点击打开聊天
+- 单击打开聊天，长按触发原生窗口拖动
 - 订阅 `jarvis:pet-state`
 
 依赖：
@@ -59,6 +59,11 @@ docs_learn/
 - 聊天 Provider
 - SQLite
 - 设置表单
+
+长按手势使用可独立测试的 `pet-press` 控制器：默认阈值 150ms，移动容差 6px。
+窗口拖动通过 Window Facade 的 `BeginPetDrag` 进入 Go 平台层，由 Win32
+`GetCursorPos`、`GetAsyncKeyState` 和 `SetWindowPos` 跟随左键移动窗口，不在 React
+中维护窗口坐标或系统拖动循环。
 
 ### `frontend/src/chat`
 
@@ -276,6 +281,18 @@ openai_compatible/
 - 统一的凭据命名规则
 - 不记录密钥内容
 
+### `internal/adapters/logging`
+
+职责：
+
+- 创建 `%LocalAppData%\Jarvis\logs\jarvis.log`
+- 使用 `log/slog` 输出结构化 JSON 日志
+- 以 2 MiB 为上限轮转，保留一个备份文件
+- 在落盘前对 Authorization、Bearer、Cookie 和常见密钥格式脱敏
+- 为 Wails `ErrorHandler` 与 `PanicHandler` 提供统一记录入口
+
+不得记录完整用户消息、助手回复、Provider 原始响应或请求 Body。
+
 ### `internal/platform/windows`
 
 职责：
@@ -346,6 +363,22 @@ details（仅安全信息）
 ```
 
 UI 根据 `code` 决定展示方式，不解析 Go 错误字符串。
+
+### React 窗口错误边界
+
+宠物、聊天和设置三个入口都使用共享 `AppErrorBoundary`。渲染异常时：
+
+- 显示可重新加载的本地错误页，不显示堆栈或原始异常正文。
+- 聊天记录和设置继续保留在本地。
+- 通过 `DiagnosticsFacade` 只上报窗口名和固定类别：
+
+```text
+window: pet | chat | settings
+kind: render_error | unhandled_error | unhandled_rejection
+```
+
+前端不得向该接口发送错误消息、组件树、Props、用户输入或模型回复。Go Facade 对
+两个字段执行白名单校验，未知值返回配置错误且不写日志。
 
 ## 7. 测试边界
 

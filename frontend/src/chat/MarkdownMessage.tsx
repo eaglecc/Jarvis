@@ -1,8 +1,8 @@
-import { Browser } from "@wailsio/runtime";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
 import { safeExternalURL } from "../shared/links";
+import { openExternalURL } from "../shared/services/link-service";
 
 interface MarkdownMessageProps {
   content: string;
@@ -23,7 +23,9 @@ export function MarkdownMessage({ content }: MarkdownMessageProps) {
                 href={safeURL}
                 onClick={(event) => {
                   event.preventDefault();
-                  void Browser.OpenURL(safeURL);
+                  void openExternalURL(safeURL).catch(() => {
+                    // The Go link boundary already ignored unsafe values.
+                  });
                 }}
                 rel="noreferrer noopener"
               >
