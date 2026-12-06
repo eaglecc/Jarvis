@@ -364,6 +364,10 @@ Wails v3 支持多窗口、无边框窗口、置顶和 `IgnoreMouseEvents`。官
 - `WM_NCHITTEST` 对宠物轮廓内返回正常命中，对轮廓外返回 `HTTRANSPARENT`
 - 聊天窗口完成 Go 流式事件到 React 的显示
 
+Windows 全屏检测不能只依赖 `SHQueryUserNotificationState` 的 `QUNS_BUSY`，因为桌面
+没有活动窗口时也可能返回忙碌状态。当前逻辑仅在 D3D 全屏或演示模式下直接隐藏；普通
+`QUNS_BUSY` 还必须满足“前台非 Shell 窗口覆盖完整显示器”才隐藏宠物。
+
 仍未验证：
 
 - Windows 10 透明背景和点击穿透

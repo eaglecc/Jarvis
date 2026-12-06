@@ -1,0 +1,34 @@
+.cat-avatar {
+  position: relative;
+  display: inline-block;
+  flex: 0 0 auto;
+  overflow: hidden;
+  border: 1px solid #20302d24;
+  border-radius: 50%;
+  background: #f8f4ec;
+  box-shadow:
+    0 3px 10px #705c421c,
+    inset 0 0 0 2px #fffaf266;
+}
+
+.cat-avatar--small {
+  width: 34px;
+  height: 34px;
+}
+
+.cat-avatar--medium {
+  width: 52px;
+  height: 52px;
+}
+
+.cat-avatar img {
+  position: absolute;
+  top: -13%;
+  left: -62.5%;
+  width: 225%;
+  max-width: none;
+  height: auto;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}

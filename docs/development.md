@@ -124,4 +124,5 @@ $env:JARVIS_LOG_DIR = "$PWD\.artifacts\test-logs"
 - 已接入 delta 合并渲染、脱敏滚动日志与 Wails panic 记录。
 - Windows 10 与多显示器 DPI 仍需实机验证。
 - 全屏检测逻辑已有测试，但尚未覆盖真实游戏和视频端到端场景。
+- `QUNS_BUSY` 会结合前台窗口和显示器边界判断，避免空桌面时误隐藏宠物。
 - Windows 10 透明窗口尚未实机验证。

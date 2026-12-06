@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 
 import { ChatEventType } from "../../bindings/jarvis/internal/domain/models";
-import { JarvisMark } from "../shared/components/JarvisMark";
 import {
   cancelChat,
   getChatSnapshot,
@@ -15,6 +14,7 @@ import {
   initialChatState,
   type ChatMessage,
 } from "./chat-reducer";
+import { CatAvatar } from "./CatAvatar";
 import { MarkdownMessage } from "./MarkdownMessage";
 import { createDeltaBatcher } from "./stream-batcher";
 
@@ -222,7 +222,7 @@ export function ChatApp() {
     <main className="chat-shell">
       <header className="chat-header">
         <div className="chat-identity">
-          <JarvisMark size="medium" />
+          <CatAvatar size="medium" />
           <div>
             <h1>Jarvis</h1>
             <p>
@@ -251,7 +251,7 @@ export function ChatApp() {
             } ${message.cancelled ? "message--cancelled" : ""}`}
             key={message.id}
           >
-            {message.role === "assistant" && <JarvisMark />}
+            {message.role === "assistant" && <CatAvatar />}
             <div className="message__bubble">
               {message.pending && !message.content ? (
                 <span className="typing-indicator" aria-label="Jarvis 正在思考">

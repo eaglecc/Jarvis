@@ -31,20 +31,48 @@ func TestPointIsInsidePet(t *testing.T) {
 
 func TestFullScreenNotificationStates(t *testing.T) {
 	tests := []struct {
-		state uint32
-		want  bool
+		state                uint32
+		foregroundFullscreen bool
+		want                 bool
 	}{
-		{state: qunsBusy, want: true},
-		{state: qunsRunningD3DFullScreen, want: true},
-		{state: qunsPresentationMode, want: true},
-		{state: 5, want: false},
-		{state: 7, want: false},
+		{state: qunsBusy, foregroundFullscreen: false, want: false},
+		{state: qunsBusy, foregroundFullscreen: true, want: true},
+		{state: qunsRunningD3DFullScreen, foregroundFullscreen: false, want: true},
+		{state: qunsPresentationMode, foregroundFullscreen: false, want: true},
+		{state: qunsNotPresent, foregroundFullscreen: true, want: false},
+		{state: 5, foregroundFullscreen: true, want: false},
+		{state: 7, foregroundFullscreen: false, want: false},
 	}
 
 	for _, test := range tests {
-		if got := shouldHideForNotificationState(test.state); got != test.want {
-			t.Fatalf("shouldHideForNotificationState(%d) = %v, want %v", test.state, got, test.want)
+		if got := shouldHideForNotificationState(test.state, test.foregroundFullscreen); got != test.want {
+			t.Fatalf(
+				"shouldHideForNotificationState(%d, %v) = %v, want %v",
+				test.state,
+				test.foregroundFullscreen,
+				got,
+				test.want,
+			)
 		}
+	}
+}
+
+func TestWindowCoversMonitor(t *testing.T) {
+	monitor := rect{Left: 0, Top: 0, Right: 1920, Bottom: 1080}
+	if !coversMonitor(monitor, monitor) {
+		t.Fatal("identical monitor bounds should be considered fullscreen")
+	}
+	if !coversMonitor(
+		rect{Left: -2, Top: -1, Right: 1922, Bottom: 1080},
+		monitor,
+	) {
+		t.Fatal("small fullscreen overscan should be accepted")
+	}
+	if coversMonitor(
+		rect{Left: 0, Top: 0, Right: 1920, Bottom: 1040},
+		monitor,
+	) {
+		t.Fatal("work-area-sized maximized window should not be treated as fullscreen")
 	}
 }
 

@@ -5,6 +5,8 @@ import { JarvisPetState } from "../../bindings/events";
 import type { PetState } from "../../bindings/jarvis/internal/domain/models";
 import { reportFrontendEvent } from "../shared/services/diagnostics-service";
 import { beginPetDrag, openAppWindow } from "../shared/services/window-service";
+import attentiveCat from "./assets/jarvis-cat-attentive.png";
+import idleCat from "./assets/jarvis-cat-idle.png";
 import { createPetPressController } from "./pet-press";
 
 export function PetApp() {
@@ -58,6 +60,8 @@ export function PetApp() {
       : petState === "speaking"
         ? "Jarvis 正在回答"
         : "Jarvis 已就绪";
+  const activeExpression =
+    petState === "thinking" || petState === "speaking" || petState === "error";
 
   return (
     <main className="pet-stage">
@@ -106,21 +110,24 @@ export function PetApp() {
         tabIndex={0}
       >
         <div className="jarvis-pet__shadow" />
-        <div className="jarvis-pet__antenna">
-          <span />
-        </div>
-        <div className="jarvis-pet__body">
-          <div className="jarvis-pet__face">
-            <span className="jarvis-pet__eye jarvis-pet__eye--left" />
-            <span className="jarvis-pet__eye jarvis-pet__eye--right" />
-            <span className="jarvis-pet__cheek jarvis-pet__cheek--left" />
-            <span className="jarvis-pet__cheek jarvis-pet__cheek--right" />
-            <span className="jarvis-pet__mouth" />
-          </div>
-          <span className="jarvis-pet__badge">J</span>
-        </div>
-        <div className="jarvis-pet__foot jarvis-pet__foot--left" />
-        <div className="jarvis-pet__foot jarvis-pet__foot--right" />
+        <img
+          alt=""
+          className={`jarvis-pet__image jarvis-pet__image--idle ${
+            activeExpression ? "is-hidden" : "is-visible"
+          }`}
+          decoding="async"
+          draggable={false}
+          src={idleCat}
+        />
+        <img
+          alt=""
+          className={`jarvis-pet__image jarvis-pet__image--attentive ${
+            activeExpression ? "is-visible" : "is-hidden"
+          }`}
+          decoding="async"
+          draggable={false}
+          src={attentiveCat}
+        />
       </div>
     </main>
   );
